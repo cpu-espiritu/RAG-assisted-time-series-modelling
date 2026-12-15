@@ -1,0 +1,20 @@
+# environment
+.venv/
+
+# data and outputs
+data/
+*.csv
+*.parquet
+*.tar.gz
+outputs/
+
+# notebooks
+.ipynb_checkpoints/
+
+# misc
+__pycache__/
+.env
+.DS_Store
+
+# claude (personal overrides only; the rest of .claude/ is committed)
+.claude/settings.local.json
