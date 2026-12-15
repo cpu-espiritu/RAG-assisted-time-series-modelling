@@ -1,0 +1,9 @@
+chronos-forecasting>=2.0
+pandas
+numpy
+matplotlib
+jupyterlab
+ipykernel
+nbstripout
+statsmodels
+pytest

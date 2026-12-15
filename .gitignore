@@ -18,3 +18,4 @@ __pycache__/
 
 # claude (personal overrides only; the rest of .claude/ is committed)
 .claude/settings.local.json
+.pytest_cache/

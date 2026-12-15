@@ -1,0 +1,6 @@
+# Target-day ranges (inclusive, local dates). A window belongs to the split of the day it forecasts.
+# Every method uses these; never hard-code split dates in code.
+memory:      {start: 2016-01-01, end: 2016-10-31}   # memory bank / training
+validation:  {start: 2016-11-01, end: 2016-12-31}   # tuning only
+calibration: {start: 2017-01-01, end: 2017-03-31}   # conformal calibration only
+test:        {start: 2017-04-01, end: 2017-12-31}
