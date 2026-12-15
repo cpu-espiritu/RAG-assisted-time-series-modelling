@@ -8,7 +8,7 @@ argument-hint: "<model, e.g. chronos-2, chronos-bolt-small, ETS>"
 
 Model to add: `$ARGUMENTS`. If unclear (size, variant, context length), ask once, then proceed.
 
-Follow `.claude/rules/evaluation.md` (contract, no leakage, reporting).
+Follow `.claude/rules/exploration/backtest.md` (contract, no leakage, reporting).
 
 ## Steps
 

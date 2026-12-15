@@ -1,8 +1,10 @@
 ---
 paths:
-  - "notebooks/**"
-  - "src/**"
+  - "notebooks/chronos_explore.ipynb"
 ---
+
+> Exploration notebook only: it uses `electricity_cleaned.csv` and point forecasts.
+> The thesis pipeline in `src/` follows `leakage.md`, `data.md`, `task-and-splits.md` and `metrics.md`.
 
 # Data rules
 

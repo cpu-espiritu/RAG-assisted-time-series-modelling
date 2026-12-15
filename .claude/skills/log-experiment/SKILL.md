@@ -1,38 +1,44 @@
 ---
 name: log-experiment
-description: Append a scored backtest run (series, model config, protocol, MAE/MASE) to experiments/log.md so results stay comparable over time. Use after a backtest finishes or when the user asks to record results.
+description: Draft a git commit message that records an experiment (what changed, config, results, decisions, surprises), since commit messages feed the final report. Use after a run finishes or when the user asks to log or record results.
 argument-hint: "[optional note]"
 ---
 
 # /log-experiment
 
-Record the most recent scored run from this conversation. Optional note: `$ARGUMENTS`.
+Draft a commit message for the current changes and the most recent run. Optional note: `$ARGUMENTS`.
 
-If no score table was produced in this conversation, ask which run to log; don't invent
-or re-derive numbers.
+Only draft it: don't stage, commit or push unless the user asks.
 
 ## Steps
 
-1. Gather:
-   - date (today, `YYYY-MM-DD`), `git rev-parse --short HEAD`, and `dirty` if
-     `git status --porcelain` lists tracked changes;
-   - series: site total or building column, plus masking settings (`MIN_HOURS`, `MIN_METERS`);
-   - protocol: `FIRST_ORIGIN`, horizon, step, number of origins, scored hours;
-   - each model: name and key params (model id, context hours, point forecast choice);
-   - metrics per model from the `score()` table: MAE, RMSE, WAPE %, MASE.
-2. Append (never rewrite earlier entries) to `experiments/log.md`, newest at the bottom:
+1. **Gather facts, don't invent them.**
+   - `git status` and `git diff --stat` (plus the diff itself where needed) for what changed.
+   - Results: read them from `results/` (or the score table produced in this conversation).
+     Never type numbers from memory. If no results exist, leave the Results section out
+     and say so.
+   - Config: the `configs/` file(s) used: method, dataset/site, split, k, ablation switches, seeds.
+2. **Draft the message** in this format (wrap at 72 characters):
 
-   ```markdown
-   ## YYYY-MM-DD · <series> · <new model> vs seasonal_naive
-   - commit: `abc1234` (dirty)
-   - masking: MIN_HOURS=12, MIN_METERS=10
-   - protocol: origins daily from 2017-01-01, horizon 24, step 24 · 364 origins · 8,700 h scored
-   - models: chronos-2 (context 2048 h, median); seasonal_naive (lag 168)
-
-   | model | MAE | RMSE | WAPE % | MASE |
-   |---|---|---|---|---|
-   | ... | ... | ... | ... | ... |
-
-   Notes: <one or two lines: what changed vs the previous entry, anything odd>
    ```
-3. Show the appended entry. Don't commit unless asked.
+   <type>: <what was done, imperative, ≤ 50 chars>
+
+   What: <1–3 lines on the change or experiment>
+
+   Config: <method · dataset/site · split · k · ablations · seeds>
+
+   Results (<split>, median across buildings):
+   - <method>: CRPS x.xx, cov90 xx% (width x.x), MAE x.xx
+   - <baseline>: ...
+
+   Decision: <what we concluded or chose, and why>
+   Surprise: <anything unexpected; omit the line if none>
+   ```
+
+   `<type>` is one of `feat`, `fix`, `exp` (experiment run), `refactor`, `docs`, `test`, `chore`.
+   Report CRPS first (main metric); compare against at least one baseline on the same split.
+3. **Check before showing:**
+   - flag any change that could affect a `leakage.md` rule;
+   - flag anything uncommitted that shouldn't go in (data, large outputs, secrets).
+4. **Show the message** in a code block, ready to paste into `git commit -F -` or an editor,
+   plus the files it should cover.

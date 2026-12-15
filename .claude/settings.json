@@ -8,8 +8,7 @@
       "Bash(git log:*)"
     ],
     "deny": [
-      "Read(./.env)",
-      "Read(./data/**)"
+      "Read(./.env)"
     ]
   }
 }

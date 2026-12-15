@@ -8,7 +8,7 @@ argument-hint: "<site prefix or meter column, e.g. Robin or Robin_education_Lesl
 
 Target: `$ARGUMENTS` (a site prefix such as `Robin`, or one meter column). If empty, ask.
 
-Follow `.claude/rules/data.md`. Never read the CSV with Read/cat; load it with pandas through
+Follow `.claude/rules/exploration/data.md`. Never read the CSV with Read/cat; load it with pandas through
 `.venv/bin/python`, and only the columns you need.
 
 ## Steps
