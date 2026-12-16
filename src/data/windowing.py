@@ -37,29 +37,39 @@ def no_lookahead(seg: np.ndarray, kind: np.ndarray) -> np.ndarray:
 
 
 def make_windows(
-    clean: pd.DataFrame, truth: pd.DataFrame, kind: pd.DataFrame, days: pd.DataFrame, spec: WindowSpec
-) -> tuple[pd.DataFrame, np.ndarray, np.ndarray, pd.DataFrame]:
+    clean: pd.DataFrame,
+    truth: pd.DataFrame,
+    kind: pd.DataFrame,
+    days: pd.DataFrame,
+    spec: WindowSpec,
+    clock_change: np.ndarray | None = None,
+) -> tuple[pd.DataFrame, np.ndarray, np.ndarray, np.ndarray, pd.DataFrame]:
     """Build every window once, for all methods.
 
     clean / truth / kind: hourly local wall-clock grid (24 rows per day), one column per building.
     days: one row per local date with a "split" column (None = unused) and the day tags.
+    clock_change: hourly booleans, True for the slot that isn't one normal hour when clocks change.
 
-    Returns (index, X, Y_true, dropped):
+    Returns (index, X, Y, Y_true, dropped):
       X       (n, input_hours)  clean input, ends the hour before the issue time
-      Y_true  (n, output_hours) real readings of the target day (never filled, never NaN)
+      Y       (n, output_hours) complete target day: Y_true with the clock-change slot filled
+                                 (memory bank futures, so analogs have no holes)
+      Y_true  (n, output_hours) real readings of the target day; NaN only in a clock-change slot
       dropped windows not built, counted per split and reason
 
     Rules, the same for every method and every split:
-      target: the day must have all hours observed and unflagged (truth has no NaN), otherwise a
-              broken day could become a neighbour, a calibration error or a scored target;
+      target: every hour except a clock-change slot must be observed and unflagged, otherwise a
+              broken day could become a neighbour, a calibration error or a scored target.
+              A clock change is not a fault, so that day keeps its other 23 scored hours;
       input:  no gaps left after filling, and at most `max_filled_input_hours` of week-earlier fill.
     """
     if len(clean) != 24 * len(days) or clean.index[0] != days.index[0]:
         raise ValueError("clean must be a 24-slots-per-day grid starting on the first day of `days`")
     L, H, h0 = spec.input_hours, spec.output_hours, spec.issue_hour
     n_hours = len(clean)
+    cc_all = np.zeros(n_hours, dtype=bool) if clock_change is None else np.asarray(clock_change, dtype=bool)
 
-    rows, xs, yts, drops = [], [], [], []
+    rows, xs, ys, yts, drops = [], [], [], [], []
     for b in clean.columns:
         c = clean[b].to_numpy(dtype=float)
         t = truth[b].to_numpy(dtype=float)
@@ -71,7 +81,9 @@ def make_windows(
             if p - L < 0 or p + H > n_hours:
                 continue
             yt = t[p : p + H]
-            if np.isnan(yt).any():
+            cc = cc_all[p : p + H]
+            y = np.where(cc, c[p : p + H], yt)
+            if np.isnan(yt[~cc]).any() or np.isnan(y).any():
                 drops.append((split, "target day has a missing or flagged hour"))
                 continue
             kx = k[p - L : p]
@@ -89,12 +101,15 @@ def make_windows(
                     "split": split,
                     "n_interp_x": int((kx == INTERP).sum()),
                     "n_seasonal_x": n_seasonal_x,
+                    "n_unscored_y": int(cc.sum()),
                 }
             )
             xs.append(x)
+            ys.append(y)
             yts.append(yt)
 
-    index = pd.DataFrame(rows, columns=["building", "issue_time", "date", "split", "n_interp_x", "n_seasonal_x"])
+    cols = ["building", "issue_time", "date", "split", "n_interp_x", "n_seasonal_x", "n_unscored_y"]
+    index = pd.DataFrame(rows, columns=cols)
     index = index.merge(days.drop(columns="split"), left_on="date", right_index=True, how="left")
     index.index.name = "window_id"
     dropped = pd.DataFrame(drops, columns=["split", "reason"]).value_counts().rename("windows").reset_index()
@@ -102,4 +117,4 @@ def make_windows(
     def stack(parts: list, width: int) -> np.ndarray:
         return np.stack(parts) if parts else np.empty((0, width))
 
-    return index, stack(xs, L), stack(yts, H), dropped
+    return index, stack(xs, L), stack(ys, H), stack(yts, H), dropped

@@ -1,0 +1,402 @@
+# Hand labels for flagged examples (threshold_checks notebook, section 9).
+# Set label to fault or real after looking at the plot with the same id.
+- id: 0
+  check: flatline
+  meter: Robin_assembly_Colleen
+  start: 2017-04-18 01:00
+  end: 2017-04-18 23:00
+  hours: 23
+  label: null
+  note: ''
+- id: 1
+  check: flatline
+  meter: Robin_lodging_Donna
+  start: 2016-02-06 01:00
+  end: 2016-02-06 23:00
+  hours: 23
+  label: null
+  note: ''
+- id: 2
+  check: flatline
+  meter: Robin_office_Victor
+  start: 2016-10-06 00:00
+  end: 2016-10-06 23:00
+  hours: 24
+  label: null
+  note: ''
+- id: 3
+  check: flatline
+  meter: Robin_lodging_Phillip
+  start: 2017-07-27 02:00
+  end: 2017-07-27 23:00
+  hours: 22
+  label: null
+  note: ''
+- id: 4
+  check: flatline
+  meter: Robin_public_Cami
+  start: 2016-03-08 13:00
+  end: 2016-04-21 23:00
+  hours: 1067
+  label: null
+  note: ''
+- id: 5
+  check: flatline
+  meter: Robin_office_Wai
+  start: 2017-07-22 02:00
+  end: 2017-07-22 23:00
+  hours: 22
+  label: null
+  note: ''
+- id: 6
+  check: flatline
+  meter: Robin_office_Wai
+  start: 2017-07-11 02:00
+  end: 2017-07-11 23:00
+  hours: 22
+  label: null
+  note: ''
+- id: 7
+  check: flatline
+  meter: Robin_lodging_Phillip
+  start: 2017-06-27 02:00
+  end: 2017-06-27 23:00
+  hours: 22
+  label: null
+  note: ''
+- id: 8
+  check: flatline
+  meter: Robin_education_Audrea
+  start: 2017-12-06 01:00
+  end: 2017-12-06 23:00
+  hours: 23
+  label: null
+  note: ''
+- id: 9
+  check: flatline
+  meter: Robin_education_Margarito
+  start: 2016-06-18 13:00
+  end: 2016-06-19 23:00
+  hours: 35
+  label: null
+  note: ''
+- id: 10
+  check: flatline
+  meter: Robin_office_Wai
+  start: 2017-04-18 02:00
+  end: 2017-04-18 23:00
+  hours: 22
+  label: null
+  note: ''
+- id: 11
+  check: flatline
+  meter: Robin_education_Karyl
+  start: 2016-04-27 01:00
+  end: 2016-04-27 23:00
+  hours: 23
+  label: null
+  note: ''
+- id: 12
+  check: flatline
+  meter: Robin_lodging_Celia
+  start: 2017-08-22 02:00
+  end: 2017-08-22 23:00
+  hours: 22
+  label: null
+  note: ''
+- id: 13
+  check: flatline
+  meter: Robin_education_Julius
+  start: 2017-08-22 02:00
+  end: 2017-08-22 23:00
+  hours: 22
+  label: null
+  note: ''
+- id: 14
+  check: flatline
+  meter: Robin_office_Wai
+  start: 2017-07-07 02:00
+  end: 2017-07-07 23:00
+  hours: 22
+  label: null
+  note: ''
+- id: 15
+  check: flatline
+  meter: Robin_lodging_Phillip
+  start: 2017-07-30 02:00
+  end: 2017-07-30 23:00
+  hours: 22
+  label: null
+  note: ''
+- id: 16
+  check: flatline
+  meter: Robin_public_Carolina
+  start: 2016-10-17 00:00
+  end: 2016-10-17 23:00
+  hours: 24
+  label: null
+  note: ''
+- id: 17
+  check: flatline
+  meter: Robin_office_Adolph
+  start: 2016-10-19 00:00
+  end: 2016-10-19 23:00
+  hours: 24
+  label: null
+  note: ''
+- id: 18
+  check: flatline
+  meter: Robin_office_Wai
+  start: 2017-07-20 02:00
+  end: 2017-07-20 23:00
+  hours: 22
+  label: null
+  note: ''
+- id: 19
+  check: flatline
+  meter: Robin_lodging_Phillip
+  start: 2017-06-01 02:00
+  end: 2017-06-01 23:00
+  hours: 22
+  label: null
+  note: ''
+- id: 20
+  check: flatline
+  meter: Robin_office_Victor
+  start: 2016-10-19 00:00
+  end: 2016-10-19 23:00
+  hours: 24
+  label: null
+  note: ''
+- id: 21
+  check: flatline
+  meter: Robin_office_Wai
+  start: 2017-07-18 02:00
+  end: 2017-07-18 23:00
+  hours: 22
+  label: null
+  note: ''
+- id: 22
+  check: flatline
+  meter: Robin_office_Victor
+  start: 2016-10-15 00:00
+  end: 2016-10-15 23:00
+  hours: 24
+  label: null
+  note: ''
+- id: 23
+  check: flatline
+  meter: Robin_education_Cecilia
+  start: 2017-09-21 00:00
+  end: 2017-09-21 23:00
+  hours: 24
+  label: null
+  note: ''
+- id: 24
+  check: flatline
+  meter: Robin_office_Dina
+  start: 2016-03-08 13:00
+  end: 2016-04-21 23:00
+  hours: 1067
+  label: null
+  note: ''
+- id: 25
+  check: zero
+  meter: Robin_education_Della
+  start: 2017-09-30 11:00
+  end: 2017-09-30 11:00
+  hours: 1
+  label: null
+  note: ''
+- id: 26
+  check: zero
+  meter: Robin_education_Della
+  start: 2017-02-19 15:00
+  end: 2017-02-19 15:00
+  hours: 1
+  label: null
+  note: ''
+- id: 27
+  check: zero
+  meter: Robin_education_Della
+  start: 2017-09-22 10:00
+  end: 2017-09-22 10:00
+  hours: 1
+  label: null
+  note: ''
+- id: 28
+  check: zero
+  meter: Robin_education_Della
+  start: 2016-11-06 15:00
+  end: 2016-11-06 15:00
+  hours: 1
+  label: null
+  note: ''
+- id: 29
+  check: zero
+  meter: Robin_education_Della
+  start: 2017-06-17 20:00
+  end: 2017-06-17 20:00
+  hours: 1
+  label: null
+  note: ''
+- id: 30
+  check: zero
+  meter: Robin_lodging_Phillip
+  start: 2017-04-17 02:00
+  end: 2017-04-17 23:00
+  hours: 22
+  label: null
+  note: ''
+- id: 31
+  check: zero
+  meter: Robin_office_Saul
+  start: 2017-10-06 08:00
+  end: 2017-10-06 11:00
+  hours: 4
+  label: null
+  note: ''
+- id: 32
+  check: zero
+  meter: Robin_education_Della
+  start: 2017-01-25 00:00
+  end: 2017-01-25 00:00
+  hours: 1
+  label: null
+  note: ''
+- id: 33
+  check: zero
+  meter: Robin_education_Della
+  start: 2017-04-09 10:00
+  end: 2017-04-09 10:00
+  hours: 1
+  label: null
+  note: ''
+- id: 34
+  check: zero
+  meter: Robin_education_Della
+  start: 2017-10-01 02:00
+  end: 2017-10-01 02:00
+  hours: 1
+  label: null
+  note: ''
+- id: 35
+  check: zero
+  meter: Robin_education_Della
+  start: 2017-09-10 08:00
+  end: 2017-09-10 08:00
+  hours: 1
+  label: null
+  note: ''
+- id: 36
+  check: zero
+  meter: Robin_education_Della
+  start: 2017-06-11 14:00
+  end: 2017-06-11 14:00
+  hours: 1
+  label: null
+  note: ''
+- id: 37
+  check: zero
+  meter: Robin_education_Della
+  start: 2017-07-19 07:00
+  end: 2017-07-19 07:00
+  hours: 1
+  label: null
+  note: ''
+- id: 38
+  check: zero
+  meter: Robin_education_Della
+  start: 2017-08-27 10:00
+  end: 2017-08-27 10:00
+  hours: 1
+  label: null
+  note: ''
+- id: 39
+  check: zero
+  meter: Robin_education_Della
+  start: 2017-09-23 09:00
+  end: 2017-09-23 09:00
+  hours: 1
+  label: null
+  note: ''
+- id: 40
+  check: zero
+  meter: Robin_education_Della
+  start: 2017-07-27 06:00
+  end: 2017-07-27 06:00
+  hours: 1
+  label: null
+  note: ''
+- id: 41
+  check: zero
+  meter: Robin_education_Della
+  start: 2017-03-19 11:00
+  end: 2017-03-19 11:00
+  hours: 1
+  label: null
+  note: ''
+- id: 42
+  check: zero
+  meter: Robin_education_Della
+  start: 2017-09-20 08:00
+  end: 2017-09-20 08:00
+  hours: 1
+  label: null
+  note: ''
+- id: 43
+  check: zero
+  meter: Robin_education_Della
+  start: 2017-09-30 15:00
+  end: 2017-09-30 15:00
+  hours: 1
+  label: null
+  note: ''
+- id: 44
+  check: zero
+  meter: Robin_education_Della
+  start: 2017-08-01 09:00
+  end: 2017-08-01 09:00
+  hours: 1
+  label: null
+  note: ''
+- id: 45
+  check: zero
+  meter: Robin_office_Wai
+  start: 2017-04-17 02:00
+  end: 2017-04-17 23:00
+  hours: 22
+  label: null
+  note: ''
+- id: 46
+  check: zero
+  meter: Robin_education_Della
+  start: 2017-02-05 09:00
+  end: 2017-02-05 09:00
+  hours: 1
+  label: null
+  note: ''
+- id: 47
+  check: zero
+  meter: Robin_education_Della
+  start: 2017-06-18 12:00
+  end: 2017-06-18 12:00
+  hours: 1
+  label: null
+  note: ''
+- id: 48
+  check: zero
+  meter: Robin_education_Della
+  start: 2017-10-11 01:00
+  end: 2017-10-11 01:00
+  hours: 1
+  label: null
+  note: ''
+- id: 49
+  check: zero
+  meter: Robin_education_Della
+  start: 2017-07-09 08:00
+  end: 2017-07-09 08:00
+  hours: 1
+  label: null
+  note: ''

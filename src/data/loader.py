@@ -34,7 +34,7 @@ from src.data.windowing import INTERP, MISSING, REAL, SEASONAL, WindowSpec, make
 ROOT = Path(__file__).resolve().parents[2]
 EVAL_SPLITS = ("validation", "calibration", "test")
 SEASON_HOURS = 168  # long gaps are filled from the same hour one week earlier
-FLAG_KINDS = ("zero", "flatline", "dst")
+FLAG_KINDS = ("zero", "flatline")  # faults; clock-change slots are tracked separately (not a fault)
 
 
 # ---------------------------------------------------------------- handouts
@@ -83,14 +83,16 @@ class Dataset:
     days: pd.DataFrame  # one row per local date: tags + outage_hours + split
     missing: pd.DataFrame  # hourly, True = no reading
     flags: dict[str, pd.DataFrame]  # hourly, per kind in FLAG_KINDS
+    clock_change: pd.Series  # hourly, True = the slot that doesn't exist or repeats when clocks change
     site_outage: pd.Series  # hourly, True = more than the set share of site meters read 0
-    truth: pd.DataFrame  # hourly, real readings, NaN where missing or flagged
+    truth: pd.DataFrame  # hourly, real readings, NaN where missing, flagged or clock change
     clean: pd.DataFrame  # hourly, gaps filled (model input only)
     fill_kind: pd.DataFrame  # hourly, REAL / INTERP / SEASONAL / MISSING
     windows: pd.DataFrame  # one row per window
     windows_dropped: pd.DataFrame  # windows not built, per split and reason
     X: np.ndarray
-    Y_true: np.ndarray
+    Y: np.ndarray  # target day, complete: Y_true with the clock-change slot filled (memory bank)
+    Y_true: np.ndarray  # target day as scored: NaN only in the clock-change slot
     timestamp_check: dict = field(default_factory=dict)
     config: dict = field(default_factory=dict)
 
@@ -100,7 +102,7 @@ class Dataset:
 
     def memory_bank(self) -> MemoryBank:
         index, m = self._select("memory")
-        return MemoryBank(index, self.X[m].copy(), self.Y_true[m].copy())
+        return MemoryBank(index, self.X[m].copy(), self.Y[m].copy())
 
     def inputs(self, split: str) -> Inputs:
         _check_eval_split(split)
@@ -127,9 +129,12 @@ class Dataset:
         ]
         for b, row in self.dropped.iterrows():
             lines.append(f"  dropped {b}: {row['reason']}")
+        if "low_res" in self.buildings:
+            lines.append(f"low-resolution meters: {int(self.buildings['low_res'].sum())}")
         shares = [f"missing {self.missing.to_numpy().mean():.2%}"]
         shares += [f"{k} {self.flags[k].to_numpy().mean():.2%}" for k in FLAG_KINDS]
         lines.append("hours (kept meters): " + ", ".join(shares))
+        lines.append(f"clock-change slots (not scored): {int(self.clock_change.sum())}")
         lines.append(f"site outage hours: {int(self.site_outage.sum())}")
         lines.append("windows per split:")
         drops = self.windows_dropped.pivot_table(index="split", columns="reason", values="windows", aggfunc="sum")
@@ -219,20 +224,20 @@ def check_timestamps(raw: pd.DataFrame, tz: str) -> dict:
     return {"verdict": verdict, "shift_hours": best, "corr": corr[best]}
 
 
-def dst_hours(grid: pd.DatetimeIndex, tz: str) -> np.ndarray:
-    """Wall-clock hours touched by a clock change: the missing (spring) or repeated (autumn) hour,
-    plus the hour after it, where meters often log the extra or missing energy."""
-    change = np.asarray(grid.tz_localize(tz, ambiguous="NaT", nonexistent="NaT").isna())
-    after = np.roll(change, 1)
-    after[0] = False
-    return change | after
+def clock_change_hours(grid: pd.DatetimeIndex, tz: str) -> np.ndarray:
+    """The wall-clock slot that doesn't exist (spring) or happens twice (autumn) when clocks change.
+
+    Not a fault: the slot just isn't one normal hour, so it is never scored and the other 23 hours
+    of the day are."""
+    return np.asarray(grid.tz_localize(tz, ambiguous="NaT", nonexistent="NaT").isna())
 
 
 def to_local_grid(raw: pd.DataFrame, tz: str, timestamps: str) -> tuple[pd.DataFrame, np.ndarray]:
     """Put the meters on a local wall-clock grid with exactly 24 hourly slots per day.
 
     UTC data is converted to local time first. The autumn repeated hour (two readings for one
-    slot) is averaged and the spring missing hour is left empty; both are flagged as DST hours.
+    slot) is averaged and the spring missing hour is left empty; both slots are marked as
+    clock-change slots.
     """
     if timestamps == "utc":
         local = raw.index.tz_localize("UTC").tz_convert(tz).tz_localize(None)
@@ -245,7 +250,7 @@ def to_local_grid(raw: pd.DataFrame, tz: str, timestamps: str) -> tuple[pd.DataF
     start = values.index.min().normalize()
     end = values.index.max().normalize() + pd.Timedelta(hours=23)
     grid = pd.date_range(start, end, freq="h", name="timestamp")
-    return values.reindex(grid), dst_hours(grid, tz)
+    return values.reindex(grid), clock_change_hours(grid, tz)
 
 
 # ---------------------------------------------------------------- flags and screen
@@ -264,16 +269,30 @@ def flatline(s: pd.Series, min_hours: int) -> pd.Series:
     return long & (s != floor)
 
 
-def flag_hours(values: pd.DataFrame, dst: np.ndarray, flatline_hours: int) -> dict[str, pd.DataFrame]:
-    """Missing mask plus one boolean table per flag kind; "flagged" = any flag."""
-    out = {
-        "missing": values.isna(),
-        "zero": values == 0,
-        "flatline": values.apply(flatline, min_hours=flatline_hours),
-        "dst": pd.DataFrame(np.repeat(dst[:, None], values.shape[1], axis=1), index=values.index, columns=values.columns),
-    }
-    out["flagged"] = out["zero"] | out["flatline"] | out["dst"]
-    return out
+def distinct_values(values: pd.DataFrame) -> pd.Series:
+    """Number of distinct non-zero readings per meter. Few distinct values = a coarse
+    (low-resolution) meter, whose readings repeat naturally for longer."""
+    return values.where(values > 0).nunique().rename("distinct_values")
+
+
+def flag_hours(values: pd.DataFrame, cleaning: dict) -> tuple[dict[str, pd.DataFrame], pd.DataFrame]:
+    """Missing mask plus one boolean table per fault kind ("flagged" = any fault).
+
+    Low-resolution meters (fewer than low_res_max_distinct distinct non-zero readings) get the
+    longer flatline_hours_low_res threshold. Returns (masks, resolution table per meter).
+    """
+    resolution = distinct_values(values).to_frame()
+    resolution["low_res"] = resolution["distinct_values"] < cleaning["low_res_max_distinct"]
+    flat = pd.DataFrame(
+        {
+            b: flatline(values[b], cleaning["flatline_hours_low_res"] if low else cleaning["flatline_hours"])
+            for b, low in resolution["low_res"].items()
+        },
+        index=values.index,
+    )
+    out = {"missing": values.isna(), "zero": values == 0, "flatline": flat}
+    out["flagged"] = out["zero"] | out["flatline"]
+    return out, resolution
 
 
 def site_outage(values: pd.DataFrame, zero_frac: float) -> pd.Series:
@@ -340,14 +359,15 @@ def build_from_frames(raw: pd.DataFrame, meta: pd.DataFrame, cfg: dict, splits: 
         warnings.warn(msg)
 
     c = cfg["cleaning"]
-    values, dst = to_local_grid(raw, tz, cfg["timestamps"])
+    values, clock_change = to_local_grid(raw, tz, cfg["timestamps"])
     outage = site_outage(values, c["site_outage_zero_frac"])  # all site meters, before the screen
-    fl = flag_hours(values, dst, c["flatline_hours"])
+    fl, resolution = flag_hours(values, c)
     keep, dropped = screen_meters(fl["missing"], c["min_present_frac"])
     if not keep:
         raise ValueError("every meter was dropped; loosen cleaning.min_present_frac")
 
     truth = values[keep].mask(fl["missing"][keep] | fl["flagged"][keep])
+    truth.loc[clock_change] = np.nan  # not one normal hour: never scored, filled for input
     clean, kind = fill_gaps(truth, c["max_interp_hours"])
 
     dates = pd.date_range(truth.index[0], truth.index[-1].normalize(), freq="D")
@@ -356,10 +376,11 @@ def build_from_frames(raw: pd.DataFrame, meta: pd.DataFrame, cfg: dict, splits: 
     days["split"] = assign_split(days.index, splits)
 
     spec = WindowSpec(**cfg["window"])
-    windows, X, Y_true, windows_dropped = make_windows(clean, truth, kind, days, spec)
+    windows, X, Y, Y_true, windows_dropped = make_windows(clean, truth, kind, days, spec, clock_change)
 
     buildings = meta.reindex(keep)
     buildings["present"] = 1 - fl["missing"][keep].mean()
+    buildings = buildings.join(resolution)
     return Dataset(
         site=cfg["site"],
         tz=tz,
@@ -368,6 +389,7 @@ def build_from_frames(raw: pd.DataFrame, meta: pd.DataFrame, cfg: dict, splits: 
         days=days,
         missing=fl["missing"][keep],
         flags={k: fl[k][keep] for k in FLAG_KINDS},
+        clock_change=pd.Series(clock_change, index=values.index, name="clock_change"),
         site_outage=outage,
         truth=truth,
         clean=clean,
@@ -375,6 +397,7 @@ def build_from_frames(raw: pd.DataFrame, meta: pd.DataFrame, cfg: dict, splits: 
         windows=windows,
         windows_dropped=windows_dropped,
         X=X,
+        Y=Y,
         Y_true=Y_true,
         timestamp_check=check,
         config=cfg,

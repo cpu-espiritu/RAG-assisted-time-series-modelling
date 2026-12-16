@@ -5,6 +5,7 @@ The fake site has UTC timestamps, a daily profile that follows London clocks, an
   B: a 2 h gap, a 30 h gap, a 30 h flatline above its minimum, a 30 h flatline at its minimum,
      and a gap just before a midnight issue time
   C: 20% of hours missing (dropped by the meter screen)
+  D: a coarse low-resolution meter (whole numbers), with an 80 h stuck run
 """
 
 from dataclasses import fields
@@ -19,14 +20,17 @@ from src.data.splits import load_splits, parse_splits
 from src.data.windowing import INTERP, SEASONAL
 
 TZ = "Europe/London"
-A, B, C = "Robin_education_A", "Robin_office_B", "Robin_lodging_C"
+A, B, C, D = "Robin_education_A", "Robin_office_B", "Robin_lodging_C", "Robin_parking_D"
 SPLITS = load_splits(ROOT / "configs/splits.yaml")
 CALENDAR = load_calendar(ROOT / "configs/calendars/robin.yaml")
 CFG = {
     "site": "Robin",
     "timestamps": "utc",
     "strict_timestamp_check": True,
-    "cleaning": {"min_present_frac": 0.90, "flatline_hours": 24, "site_outage_zero_frac": 0.35, "max_interp_hours": 3},
+    "cleaning": {
+        "min_present_frac": 0.90, "flatline_hours": 24, "site_outage_zero_frac": 0.35, "max_interp_hours": 3,
+        "low_res_max_distinct": 20, "flatline_hours_low_res": 72,
+    },
     "window": {"input_hours": 168, "output_hours": 24, "issue_hour": 0, "max_filled_input_hours": 24},
 }
 SHORT_GAP = ("2016-06-15 10:00", "2016-06-15 11:00")
@@ -36,6 +40,7 @@ FLOOR_RUN = ("2016-09-05 00:00", "2016-09-06 05:00")  # at B's minimum (10): a r
 ZERO_HOUR = "2016-05-04 12:00"  # A only
 OUTAGE_HOUR = "2017-06-01 03:00"  # A and B
 MIDNIGHT_GAP = ("2017-05-09 22:00", "2017-05-09 23:00")  # right before the 2017-05-10 issue time
+COARSE_STUCK = ("2016-08-20 00:00", "2016-08-23 07:00")  # 80 h on D, longer than the low-res threshold
 DST_DAYS = ["2016-03-27", "2016-10-30", "2017-03-26", "2017-10-29"]
 
 
@@ -52,7 +57,7 @@ def make_raw() -> tuple[pd.DataFrame, pd.DataFrame]:
     def meter(base: float) -> np.ndarray:
         return base * (1 + 1.0 * busy) + rng.normal(0, 0.05 * base, len(utc))
 
-    raw = pd.DataFrame({A: meter(100), B: meter(50), C: meter(80)}, index=utc)
+    raw = pd.DataFrame({A: meter(100), B: meter(50), C: meter(80), D: np.round(meter(4))}, index=utc)
     raw.index.name = "timestamp"
     a, b, c = (raw[m].to_numpy().copy() for m in (A, B, C))
     a[local_between(local, ZERO_HOUR, ZERO_HOUR)] = 0.0
@@ -64,11 +69,13 @@ def make_raw() -> tuple[pd.DataFrame, pd.DataFrame]:
     a[local_between(local, OUTAGE_HOUR, OUTAGE_HOUR)] = 0.0
     b[local_between(local, OUTAGE_HOUR, OUTAGE_HOUR)] = 0.0
     c[rng.random(len(c)) < 0.2] = np.nan
-    raw[A], raw[B], raw[C] = a, b, c
+    d = raw[D].to_numpy().copy()
+    d[local_between(local, *COARSE_STUCK)] = 6.0
+    raw[A], raw[B], raw[C], raw[D] = a, b, c, d
 
     meta = pd.DataFrame(
-        {"site_id": "Robin", "timezone": TZ, "primaryspaceusage": ["Education", "Office", "Lodging"]},
-        index=pd.Index([A, B, C], name="building_id"),
+        {"site_id": "Robin", "timezone": TZ, "primaryspaceusage": ["Education", "Office", "Lodging", "Parking"]},
+        index=pd.Index([A, B, C, D], name="building_id"),
     )
     return raw, meta
 
@@ -145,12 +152,21 @@ def test_grid_has_24_slots_every_local_day(ds):
     assert (ds.truth.index.to_series().groupby(ds.truth.index.normalize()).size() == 24).all()
 
 
-def test_clock_change_hours_flagged(ds):
+def test_clock_change_slot_is_unscored_not_a_fault(ds):
+    assert ds.clock_change.sum() == len(DST_DAYS)
     for day in DST_DAYS:
         assert ds.days.loc[day, "is_dst_change"]
-        assert ds.flags["dst"].loc[f"{day} 01:00":f"{day} 02:00", A].all()
-        assert ds.truth.loc[f"{day} 01:00":f"{day} 02:00", A].isna().all()
-        assert ds.clean.loc[f"{day} 01:00":f"{day} 02:00", A].notna().all()
+        assert ds.clock_change.loc[f"{day} 01:00"] and not ds.clock_change.loc[f"{day} 02:00"]
+        assert np.isnan(ds.truth.loc[f"{day} 01:00", A]) and not np.isnan(ds.truth.loc[f"{day} 02:00", A])
+        assert not np.isnan(ds.clean.loc[f"{day} 01:00", A])
+
+
+@pytest.mark.parametrize("day", DST_DAYS)
+def test_clock_change_day_keeps_its_23_real_hours(ds, day):
+    i = window(ds, A, day)
+    assert ds.windows.iloc[i]["n_unscored_y"] == 1
+    assert np.isnan(ds.Y_true[i]).sum() == 1 and np.isnan(ds.Y_true[i][1])  # the 01:00 slot
+    assert not np.isnan(ds.Y[i]).any()  # memory-bank version is complete
 
 
 # ---------------------------------------------------------------- screen, mask and flags
@@ -158,8 +174,15 @@ def test_clock_change_hours_flagged(ds):
 
 def test_meter_screen_drops_gappy_meter(ds):
     assert C in ds.dropped.index and C not in ds.truth.columns
-    assert list(ds.truth.columns) == [A, B]
+    assert list(ds.truth.columns) == [A, B, D]
     assert (ds.buildings["present"] >= 0.90).all()
+
+
+def test_low_resolution_meter_uses_longer_flatline_threshold(ds):
+    assert ds.buildings.loc[D, "low_res"] and not ds.buildings.loc[[A, B], "low_res"].any()
+    assert ds.flags["flatline"].loc[COARSE_STUCK[0] : COARSE_STUCK[1], D].all()
+    # its natural weekend repeats (up to ~62 h) would trip the 24 h threshold but not the 72 h one
+    assert ds.flags["flatline"][D].sum() == 80
 
 
 def test_missing_mask(ds):
@@ -211,14 +234,15 @@ def test_truth_is_raw_never_filled(ds, frames):
 @pytest.mark.parametrize(
     "building, day",
     [(A, ZERO_HOUR[:10]), (B, SHORT_GAP[0][:10]), (B, FLATLINE[0][:10]), (B, FLATLINE[1][:10]),
-     (B, MIDNIGHT_GAP[0][:10]), (A, OUTAGE_HOUR[:10]), *[(A, d) for d in DST_DAYS]],
+     (B, MIDNIGHT_GAP[0][:10]), (A, OUTAGE_HOUR[:10]), (D, COARSE_STUCK[0][:10])],
 )
 def test_broken_day_never_a_target(ds, building, day):
     assert not has_window(ds, building, day)
 
 
 def test_kept_targets_are_complete_real_days(ds):
-    assert not np.isnan(ds.Y_true).any()
+    assert np.isnan(ds.Y_true).sum() == ds.windows["n_unscored_y"].sum()  # only clock-change slots
+    assert not np.isnan(ds.Y).any()
     assert has_window(ds, B, FLOOR_RUN[0][:10]) or ds.days.loc[FLOOR_RUN[0][:10], "split"] is None
     assert ds.windows_dropped["windows"].sum() > 0
 
@@ -227,7 +251,7 @@ def test_kept_targets_are_complete_real_days(ds):
 
 
 def test_window_shapes_and_issue_time(ds):
-    assert ds.X.shape[1] == 168 and ds.Y_true.shape[1] == 24
+    assert ds.X.shape[1] == 168 and ds.Y.shape[1] == 24 and ds.Y_true.shape[1] == 24
     assert (ds.windows["issue_time"] == ds.windows["date"]).all()  # issued at local midnight
 
 
@@ -295,7 +319,7 @@ def test_inputs_carry_no_targets(ds):
         ds.inputs("memory")
     cal, gt = ds.calibration_set(), ds.ground_truth("calibration")
     np.testing.assert_array_equal(cal.Y_true, gt.Y_true)
-    assert not np.isnan(gt.Y_true).any()
+    assert np.isnan(gt.Y_true).sum() == gt.index["n_unscored_y"].sum()
     assert (ds.inputs("calibration").index.index == gt.index.index).all()
 
 
@@ -310,5 +334,6 @@ def test_day_tags(ds):
 def test_same_config_same_data(ds, frames):
     again = build(*frames)
     np.testing.assert_array_equal(ds.X, again.X)
+    np.testing.assert_array_equal(ds.Y, again.Y)
     np.testing.assert_array_equal(ds.Y_true, again.Y_true)
     pd.testing.assert_frame_equal(ds.windows, again.windows)

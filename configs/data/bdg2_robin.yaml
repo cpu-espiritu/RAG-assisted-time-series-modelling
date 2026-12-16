@@ -16,13 +16,21 @@ timestamps: local
 strict_timestamp_check: true
 
 cleaning:
-  min_present_frac: 0.90       # meter screen: keep meters with a reading in at least this share of hours
-  flatline_hours: 24           # this many identical non-zero readings in a row = stuck meter
-  site_outage_zero_frac: 0.35  # tag an hour when more than this share of site meters read 0
-  max_interp_hours: 3          # model input only: gaps up to this long are interpolated
+  min_present_frac: 0.9  # keeps 51 of 52 meters; same for any threshold 51%-99%
+  flatline_hours: 18  # shortest L with clean-site flag rate <= 0.1% (0.091%; 10 stuck ref meters excluded)
+  site_outage_zero_frac: 0.35  # never fires on Robin (max 5.9%); kept as a check, not tuned
+  max_interp_hours: 8  # longest gap where linear beats week-earlier fill in the back-test (400 samples per length)
+  low_res_max_distinct: 20  # no coarse group: lowest count 82, largest jump 1.4x; no meter is low-res
+  flatline_hours_low_res: 72  # no low-resolution meters on the main or reference sites; not calibrated
 
 window:
   input_hours: 168             # 7 days in
   output_hours: 24             # 1 day out
   issue_hour: 0                # issued at local midnight
   max_filled_input_hours: 24   # drop a window whose input needs more long-gap fill than this
+
+# Checks that don't change the data, only report on it (threshold_checks notebook).
+checks:
+  heatwave_percentile: 95      # heatwave day = daily max air temperature above this percentile
+  heatwave_fit_split: memory   # percentile fixed on this split only, so it is set in advance
+  heatwave_threshold_c: null   # written by the notebook
