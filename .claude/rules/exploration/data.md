@@ -23,7 +23,8 @@ paths:
   how many meters were kept.
 
 ## "Cleaned" does not mean clean
-- Many meters repeat one exact value for days or weeks: forward-filled gaps, not real load.
+- Many meters repeat one exact value for days or weeks: stuck meters, not real load. BDG-2's
+  cleaning only blanks readings (NaN), so these runs come from the raw data.
 - A meter is **frozen** while it repeats the same value for `MIN_HOURS = 12`+ hours.
   For a site total, an hour is **faulty** when `MIN_METERS = 10`+ meters are frozen;
   for a single building, when that meter is frozen.

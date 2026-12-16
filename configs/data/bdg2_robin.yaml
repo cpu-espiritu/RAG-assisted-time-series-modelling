@@ -1,0 +1,28 @@
+# Data loader config: BDG-2 electricity, Robin site. Paths are relative to the repo root.
+site: Robin
+
+paths:
+  meters: data/raw/electricity.csv     # raw BDG-2 meters (not the cleaned file)
+  metadata: data/raw/metadata.csv      # gives the site's timezone and building types
+  cache_dir: data/processed
+
+splits: configs/splits.yaml
+calendar: configs/calendars/robin.yaml
+
+# How the raw timestamps are stored: "local" (wall-clock) or "utc".
+# Every build compares weekday load profiles in winter and summer to check this,
+# and stops if the data disagrees (set strict_timestamp_check: false to only warn).
+timestamps: local
+strict_timestamp_check: true
+
+cleaning:
+  min_present_frac: 0.90       # meter screen: keep meters with a reading in at least this share of hours
+  flatline_hours: 24           # this many identical non-zero readings in a row = stuck meter
+  site_outage_zero_frac: 0.35  # tag an hour when more than this share of site meters read 0
+  max_interp_hours: 3          # model input only: gaps up to this long are interpolated
+
+window:
+  input_hours: 168             # 7 days in
+  output_hours: 24             # 1 day out
+  issue_hour: 0                # issued at local midnight
+  max_filled_input_hours: 24   # drop a window whose input needs more long-gap fill than this

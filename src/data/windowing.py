@@ -1,0 +1,105 @@
+"""Cut every building's series into the same (168 h in, 24 h out) windows, issued at local midnight."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+import pandas as pd
+
+# How each hour of the clean series was obtained (see loader.fill_gaps).
+REAL, INTERP, SEASONAL, MISSING = 0, 1, 2, 3
+
+
+@dataclass(frozen=True)
+class WindowSpec:
+    input_hours: int = 168
+    output_hours: int = 24
+    issue_hour: int = 0
+    max_filled_input_hours: int = 24
+
+
+def no_lookahead(seg: np.ndarray, kind: np.ndarray) -> np.ndarray:
+    """Remove interpolation that reaches past the end of a segment.
+
+    A short gap is interpolated between the values on either side of it. If the gap runs up to the
+    segment's last hour, the right-hand value lies after the segment (for an input window: after
+    the issue time). Those trailing hours are forward-filled from the last value before the gap.
+    """
+    if len(kind) == 0 or kind[-1] != INTERP:
+        return seg
+    j = len(kind) - 1
+    while j >= 0 and kind[j] == INTERP:
+        j -= 1
+    seg = seg.copy()
+    seg[j + 1 :] = seg[j] if j >= 0 else np.nan
+    return seg
+
+
+def make_windows(
+    clean: pd.DataFrame, truth: pd.DataFrame, kind: pd.DataFrame, days: pd.DataFrame, spec: WindowSpec
+) -> tuple[pd.DataFrame, np.ndarray, np.ndarray, pd.DataFrame]:
+    """Build every window once, for all methods.
+
+    clean / truth / kind: hourly local wall-clock grid (24 rows per day), one column per building.
+    days: one row per local date with a "split" column (None = unused) and the day tags.
+
+    Returns (index, X, Y_true, dropped):
+      X       (n, input_hours)  clean input, ends the hour before the issue time
+      Y_true  (n, output_hours) real readings of the target day (never filled, never NaN)
+      dropped windows not built, counted per split and reason
+
+    Rules, the same for every method and every split:
+      target: the day must have all hours observed and unflagged (truth has no NaN), otherwise a
+              broken day could become a neighbour, a calibration error or a scored target;
+      input:  no gaps left after filling, and at most `max_filled_input_hours` of week-earlier fill.
+    """
+    if len(clean) != 24 * len(days) or clean.index[0] != days.index[0]:
+        raise ValueError("clean must be a 24-slots-per-day grid starting on the first day of `days`")
+    L, H, h0 = spec.input_hours, spec.output_hours, spec.issue_hour
+    n_hours = len(clean)
+
+    rows, xs, yts, drops = [], [], [], []
+    for b in clean.columns:
+        c = clean[b].to_numpy(dtype=float)
+        t = truth[b].to_numpy(dtype=float)
+        k = kind[b].to_numpy()
+        for i, (date, split) in enumerate(days["split"].items()):
+            if split is None or pd.isna(split):
+                continue
+            p = i * 24 + h0  # issue position
+            if p - L < 0 or p + H > n_hours:
+                continue
+            yt = t[p : p + H]
+            if np.isnan(yt).any():
+                drops.append((split, "target day has a missing or flagged hour"))
+                continue
+            kx = k[p - L : p]
+            x = no_lookahead(c[p - L : p], kx)
+            n_seasonal_x = int((kx == SEASONAL).sum())
+            if np.isnan(x).any() or n_seasonal_x > spec.max_filled_input_hours:
+                drops.append((split, "input too gappy"))
+                continue
+
+            rows.append(
+                {
+                    "building": b,
+                    "issue_time": date + pd.Timedelta(hours=h0),
+                    "date": date,
+                    "split": split,
+                    "n_interp_x": int((kx == INTERP).sum()),
+                    "n_seasonal_x": n_seasonal_x,
+                }
+            )
+            xs.append(x)
+            yts.append(yt)
+
+    index = pd.DataFrame(rows, columns=["building", "issue_time", "date", "split", "n_interp_x", "n_seasonal_x"])
+    index = index.merge(days.drop(columns="split"), left_on="date", right_index=True, how="left")
+    index.index.name = "window_id"
+    dropped = pd.DataFrame(drops, columns=["split", "reason"]).value_counts().rename("windows").reset_index()
+
+    def stack(parts: list, width: int) -> np.ndarray:
+        return np.stack(parts) if parts else np.empty((0, width))
+
+    return index, stack(xs, L), stack(yts, H), dropped

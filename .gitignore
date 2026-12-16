@@ -2,7 +2,7 @@
 .venv/
 
 # data and outputs
-data/
+/data/
 *.csv
 *.parquet
 *.tar.gz

@@ -1,9 +1,10 @@
 """Leakage and unit tests for the shared data loader, on a small synthetic site (no data/ needed).
 
 The fake site has UTC timestamps, a daily profile that follows London clocks, and three meters:
-  A: clean
-  B: a 2 h gap, a 30 h gap, a 30 h stuck run, a negative reading, and a gap just before a midnight
-  C: 20% of hours missing (should be dropped)
+  A: clean except one zero hour; A and B both read 0 for one hour (a site outage)
+  B: a 2 h gap, a 30 h gap, a 30 h flatline above its minimum, a 30 h flatline at its minimum,
+     and a gap just before a midnight issue time
+  C: 20% of hours missing (dropped by the meter screen)
 """
 
 from dataclasses import fields
@@ -25,11 +26,17 @@ CFG = {
     "site": "Robin",
     "timestamps": "utc",
     "strict_timestamp_check": True,
-    "cleaning": {"max_missing_frac": 0.10, "max_interp_hours": 3, "stuck_run_hours": 24},
+    "cleaning": {"min_present_frac": 0.90, "flatline_hours": 24, "site_outage_zero_frac": 0.35, "max_interp_hours": 3},
     "window": {"input_hours": 168, "output_hours": 24, "issue_hour": 0, "max_filled_input_hours": 24},
 }
+SHORT_GAP = ("2016-06-15 10:00", "2016-06-15 11:00")
+LONG_GAP = ("2016-07-01 00:00", "2016-07-02 05:00")
+FLATLINE = ("2016-08-10 00:00", "2016-08-11 05:00")  # stuck at 42, above B's minimum
+FLOOR_RUN = ("2016-09-05 00:00", "2016-09-06 05:00")  # at B's minimum (10): a real floor, kept
+ZERO_HOUR = "2016-05-04 12:00"  # A only
+OUTAGE_HOUR = "2017-06-01 03:00"  # A and B
 MIDNIGHT_GAP = ("2017-05-09 22:00", "2017-05-09 23:00")  # right before the 2017-05-10 issue time
-STUCK = ("2016-08-10 00:00", "2016-08-11 05:00")
+DST_DAYS = ["2016-03-27", "2016-10-30", "2017-03-26", "2017-10-29"]
 
 
 def local_between(local: pd.DatetimeIndex, start: str, end: str) -> np.ndarray:
@@ -47,16 +54,17 @@ def make_raw() -> tuple[pd.DataFrame, pd.DataFrame]:
 
     raw = pd.DataFrame({A: meter(100), B: meter(50), C: meter(80)}, index=utc)
     raw.index.name = "timestamp"
-    b = raw[B].to_numpy().copy()
-    b[local_between(local, "2016-06-15 10:00", "2016-06-15 11:00")] = np.nan  # short gap
-    b[local_between(local, "2016-07-01 00:00", "2016-07-02 05:00")] = np.nan  # long gap
-    b[local_between(local, *STUCK)] = 42.0  # stuck meter
-    b[local_between(local, "2016-09-01 12:00", "2016-09-01 12:00")] = -5.0  # negative reading
-    b[local_between(local, *MIDNIGHT_GAP)] = np.nan  # gap up to an issue time
-    raw[B] = b
-    c = raw[C].to_numpy().copy()
+    a, b, c = (raw[m].to_numpy().copy() for m in (A, B, C))
+    a[local_between(local, ZERO_HOUR, ZERO_HOUR)] = 0.0
+    b[local_between(local, *SHORT_GAP)] = np.nan
+    b[local_between(local, *LONG_GAP)] = np.nan
+    b[local_between(local, *FLATLINE)] = 42.0
+    b[local_between(local, *FLOOR_RUN)] = 10.0
+    b[local_between(local, *MIDNIGHT_GAP)] = np.nan
+    a[local_between(local, OUTAGE_HOUR, OUTAGE_HOUR)] = 0.0
+    b[local_between(local, OUTAGE_HOUR, OUTAGE_HOUR)] = 0.0
     c[rng.random(len(c)) < 0.2] = np.nan
-    raw[C] = c
+    raw[A], raw[B], raw[C] = a, b, c
 
     meta = pd.DataFrame(
         {"site_id": "Robin", "timezone": TZ, "primaryspaceusage": ["Education", "Office", "Lodging"]},
@@ -79,11 +87,47 @@ def ds(frames):
     return build(*frames)
 
 
+def has_window(ds, building: str, date: str) -> bool:
+    w = ds.windows
+    return bool(((w["building"] == building) & (w["date"] == pd.Timestamp(date))).any())
+
+
 def window(ds, building: str, date: str) -> int:
     w = ds.windows
     hit = w.index[(w["building"] == building) & (w["date"] == pd.Timestamp(date))]
     assert len(hit) == 1, f"no single window for {building} on {date}"
     return ds.windows.index.get_loc(hit[0])
+
+
+# ---------------------------------------------------------------- asserts on the raw file
+
+
+def test_negative_reading_stops_the_build(frames):
+    raw, meta = frames
+    bad = raw.copy()
+    bad.iloc[100, 0] = -1.0
+    with pytest.raises(AssertionError, match="negative"):
+        build(bad, meta)
+
+
+def test_duplicate_hour_stops_the_build(frames):
+    raw, meta = frames
+    with pytest.raises(AssertionError, match="duplicate or skipped"):
+        build(pd.concat([raw, raw.iloc[[500]]]).sort_index(), meta)
+
+
+def test_skipped_hour_stops_the_build(frames):
+    raw, meta = frames
+    with pytest.raises(AssertionError, match="duplicate or skipped"):
+        build(raw.drop(raw.index[500]), meta)
+
+
+def test_cumulative_meter_stops_the_build(frames):
+    raw, meta = frames
+    bad = raw.copy()
+    bad[A] = raw[A].cumsum()
+    with pytest.raises(AssertionError, match="cumulative"):
+        build(bad, meta)
 
 
 # ---------------------------------------------------------------- time
@@ -101,31 +145,51 @@ def test_grid_has_24_slots_every_local_day(ds):
     assert (ds.truth.index.to_series().groupby(ds.truth.index.normalize()).size() == 24).all()
 
 
-def test_clock_change_hours_are_not_scored(ds):
-    for day in ["2016-03-27", "2016-10-30", "2017-03-26", "2017-10-29"]:
+def test_clock_change_hours_flagged(ds):
+    for day in DST_DAYS:
         assert ds.days.loc[day, "is_dst_change"]
+        assert ds.flags["dst"].loc[f"{day} 01:00":f"{day} 02:00", A].all()
         assert ds.truth.loc[f"{day} 01:00":f"{day} 02:00", A].isna().all()
         assert ds.clean.loc[f"{day} 01:00":f"{day} 02:00", A].notna().all()
 
 
-# ---------------------------------------------------------------- cleaning
+# ---------------------------------------------------------------- screen, mask and flags
 
 
-def test_gappy_meter_dropped(ds):
+def test_meter_screen_drops_gappy_meter(ds):
     assert C in ds.dropped.index and C not in ds.truth.columns
     assert list(ds.truth.columns) == [A, B]
+    assert (ds.buildings["present"] >= 0.90).all()
 
 
-def test_stuck_and_negative_hours_masked(ds):
-    assert ds.truth.loc[STUCK[0] : STUCK[1], B].isna().all()
-    assert np.isnan(ds.truth.loc["2016-09-01 12:00", B])
+def test_missing_mask(ds):
+    assert ds.missing.loc[SHORT_GAP[0] : SHORT_GAP[1], B].all()
+    assert not ds.missing.loc[ZERO_HOUR, A]  # a zero is a reading, not a blank
+
+
+def test_zero_flag(ds):
+    assert ds.flags["zero"].loc[ZERO_HOUR, A]
+    assert np.isnan(ds.truth.loc[ZERO_HOUR, A])
+    assert ds.flags["zero"][A].sum() == 2  # the zero hour and the outage hour
+
+
+def test_flatline_flag_but_not_at_the_floor(ds):
+    assert ds.flags["flatline"].loc[FLATLINE[0] : FLATLINE[1], B].all()
+    assert not ds.flags["flatline"].loc[FLOOR_RUN[0] : FLOOR_RUN[1], B].any()
+    assert ds.truth.loc[FLOOR_RUN[0] : FLOOR_RUN[1], B].eq(10.0).all()
+
+
+def test_site_outage_tag(ds):
+    assert ds.site_outage.loc[OUTAGE_HOUR]
+    assert ds.site_outage.sum() == 1  # A's lone zero hour is one broken meter, not an outage
+    assert ds.days.loc[OUTAGE_HOUR[:10], "outage_hours"] == 1
 
 
 def test_short_gaps_interpolated_long_gaps_from_last_week(ds):
-    assert (ds.fill_kind.loc["2016-06-15 10:00":"2016-06-15 11:00", B] == INTERP).all()
-    assert (ds.fill_kind.loc["2016-07-01 00:00":"2016-07-02 05:00", B] == SEASONAL).all()
+    assert (ds.fill_kind.loc[SHORT_GAP[0] : SHORT_GAP[1], B] == INTERP).all()
+    assert (ds.fill_kind.loc[LONG_GAP[0] : LONG_GAP[1], B] == SEASONAL).all()
     week_before = ds.clean.loc["2016-06-24 00:00":"2016-06-25 05:00", B].to_numpy()
-    np.testing.assert_array_equal(ds.clean.loc["2016-07-01 00:00":"2016-07-02 05:00", B].to_numpy(), week_before)
+    np.testing.assert_array_equal(ds.clean.loc[LONG_GAP[0] : LONG_GAP[1], B].to_numpy(), week_before)
 
 
 def test_truth_is_raw_never_filled(ds, frames):
@@ -141,11 +205,29 @@ def test_truth_is_raw_never_filled(ds, frames):
         assert np.isnan(truth[np.isnan(rawv)]).all()  # a raw gap is never filled in truth
 
 
+# ---------------------------------------------------------------- day-level rule
+
+
+@pytest.mark.parametrize(
+    "building, day",
+    [(A, ZERO_HOUR[:10]), (B, SHORT_GAP[0][:10]), (B, FLATLINE[0][:10]), (B, FLATLINE[1][:10]),
+     (B, MIDNIGHT_GAP[0][:10]), (A, OUTAGE_HOUR[:10]), *[(A, d) for d in DST_DAYS]],
+)
+def test_broken_day_never_a_target(ds, building, day):
+    assert not has_window(ds, building, day)
+
+
+def test_kept_targets_are_complete_real_days(ds):
+    assert not np.isnan(ds.Y_true).any()
+    assert has_window(ds, B, FLOOR_RUN[0][:10]) or ds.days.loc[FLOOR_RUN[0][:10], "split"] is None
+    assert ds.windows_dropped["windows"].sum() > 0
+
+
 # ---------------------------------------------------------------- windows
 
 
 def test_window_shapes_and_issue_time(ds):
-    assert ds.X.shape[1] == 168 and ds.Y.shape[1] == 24 and ds.Y_true.shape[1] == 24
+    assert ds.X.shape[1] == 168 and ds.Y_true.shape[1] == 24
     assert (ds.windows["issue_time"] == ds.windows["date"]).all()  # issued at local midnight
 
 
@@ -161,7 +243,7 @@ def test_input_is_the_week_before_issue(ds):
         )
 
 
-@pytest.mark.parametrize("issue", ["2017-05-10", "2016-11-01", "2017-01-01", "2017-04-01", "2017-10-30"])
+@pytest.mark.parametrize("issue", ["2017-05-10", "2016-11-01", "2017-01-01", "2017-04-01", "2017-10-31"])
 def test_no_lookahead_changing_the_future_leaves_inputs_unchanged(ds, frames, issue):
     raw, meta = frames
     local = raw.index.tz_localize("UTC").tz_convert(TZ).tz_localize(None)
@@ -213,6 +295,7 @@ def test_inputs_carry_no_targets(ds):
         ds.inputs("memory")
     cal, gt = ds.calibration_set(), ds.ground_truth("calibration")
     np.testing.assert_array_equal(cal.Y_true, gt.Y_true)
+    assert not np.isnan(gt.Y_true).any()
     assert (ds.inputs("calibration").index.index == gt.index.index).all()
 
 
@@ -221,11 +304,11 @@ def test_day_tags(ds):
     assert d.loc["2016-12-26", "day_type"] == "holiday" and d.loc["2016-12-26", "is_bank_holiday"]
     assert d.loc["2016-11-12", "day_type"] == "weekend"
     assert d.loc["2016-11-15", "term"] == "term1" and d.loc["2016-08-15", "term"] == "vacation"
-    assert {"dow", "day_type", "term", "is_dst_change"} <= set(ds.windows.columns)
+    assert {"dow", "day_type", "term", "is_dst_change", "outage_hours"} <= set(ds.windows.columns)
 
 
 def test_same_config_same_data(ds, frames):
     again = build(*frames)
-    for a, b in [(ds.X, again.X), (ds.Y, again.Y), (ds.Y_true, again.Y_true)]:
-        np.testing.assert_array_equal(a, b)
+    np.testing.assert_array_equal(ds.X, again.X)
+    np.testing.assert_array_equal(ds.Y_true, again.Y_true)
     pd.testing.assert_frame_equal(ds.windows, again.windows)
