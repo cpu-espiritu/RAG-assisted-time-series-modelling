@@ -1,6 +1,7 @@
 # Day tags for the Robin site (UCL, London). Every method gets the same tags; Set B matches on them.
-# Bank holidays: England and Wales (gov.uk). Closures and terms: VERIFY against UCL's
-# published calendars before the Set B work; they were written from memory.
+# Bank holidays: England and Wales (gov.uk).
+# TEMP: closures and terms written from memory until checked against UCL's published
+# calendars (do this before the Set B work).
 
 bank_holidays:
   - 2016-01-01  # New Year's Day
@@ -20,12 +21,12 @@ bank_holidays:
   - 2017-12-25  # Christmas Day
   - 2017-12-26  # Boxing Day
 
-closures:  # UCL Christmas closure (VERIFY)
+closures:  # UCL Christmas closure. TEMP: from memory until checked against UCL's calendar
   - {start: 2015-12-24, end: 2016-01-01}
   - {start: 2016-12-23, end: 2017-01-02}
   - {start: 2017-12-22, end: 2018-01-01}
 
-terms:  # UCL term dates (VERIFY); any other day is "vacation"
+terms:  # UCL term dates; any other day is "vacation". TEMP: from memory until checked against UCL's calendar
   - {name: term2, start: 2016-01-11, end: 2016-03-23}
   - {name: term3, start: 2016-04-25, end: 2016-06-10}
   - {name: term1, start: 2016-10-03, end: 2016-12-16}

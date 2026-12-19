@@ -1,0 +1,107 @@
+# Decisions
+
+History, appended as each decision is made. Oldest first; add new entries at the bottom and don't
+rewrite old ones. If a decision is reversed, add a new entry that says so.
+
+Entry format:
+
+```
+## YYYY-MM-DD · Short title
+- **Decision:** what was chosen
+- **Why:** the evidence or reason
+- **Rejected:** alternatives and why not (or "not recorded")
+- **Source:** commit hash, notebook or config
+```
+
+---
+
+## 2026-12-15 · Faulty-hour rule for the exploration notebook
+- **Decision:** on the cleaned file, an hour is faulty when 10+ meters are frozen for 12+ hours,
+  plus the clock-change and new-year glitches. Only real hours are scored.
+- **Why:** the "cleaned" file isn't clean: many Robin meters repeat one value for days or weeks;
+  the longest block (8 Mar–20 Apr 2016) has 26 of 44 complete meters flat.
+- **Rejected:** not recorded.
+- **Source:** `22eb657`, `notebooks/chronos_explore.ipynb`
+
+## 2026-12-15 · Experiments are recorded in commit messages
+- **Decision:** `/log-experiment` drafts a commit message instead of writing `experiments/log.md`.
+- **Why:** commit messages feed the final report; one record instead of two.
+- **Rejected:** a separate log file (removed).
+- **Source:** `f023a4a`
+
+## 2026-12-15 · Raw timestamps are local wall-clock time
+- **Decision:** `timestamps: local`, with a check on every build that stops if the data disagrees.
+- **Why:** summer and winter weekday profiles align with no shift (correlation 0.993).
+- **Rejected:** treating them as UTC.
+- **Source:** `a4c5540`, `configs/data/bdg2_robin.yaml`
+
+## 2026-12-15 · Interpolation never crosses the issue time
+- **Decision:** a gap that runs up to midnight is forward-filled inside the input window instead
+  of interpolated (`windowing.no_lookahead`).
+- **Why:** interpolating would use the first reading after the issue time (leakage). Covered by a
+  perturbation test.
+- **Rejected:** plain linear interpolation across the window edge.
+- **Source:** `a4c5540`
+
+## 2026-12-15 · Memory bank fixed to Jan–Oct 2016
+- **Decision:** neighbours come only from the memory split; the last neighbour future ends
+  2016-11-01 00:00.
+- **Why:** every neighbour's future then ends before any validation, calibration or test issue time.
+- **Rejected:** a rolling memory bank that grows into later splits.
+- **Source:** `a4c5540`, `configs/splits.yaml`
+
+## 2026-12-15 · Data-quality checks use the full series
+- **Decision:** meter selection uses availability over the whole period, and stuck runs are
+  detected on the full series.
+- **Why:** these are data-quality decisions, not load values, so they don't leak the target.
+- **Rejected:** not recorded.
+- **Source:** `a4c5540`
+
+## 2026-12-16 · `.gitignore` rule anchored to `/data/`
+- **Decision:** `data/` became `/data/`.
+- **Why:** the unanchored rule also matched `src/data/` and `configs/data/`, which were never
+  committed.
+- **Rejected:** n/a.
+- **Source:** `805dab2`
+
+## 2026-12-16 · How data-quality thresholds are calibrated
+- **Decision:** calibrate against the clean reference sites (Bear, Fox, Rat) with their known
+  stuck meters excluded, and report the result as a "flag rate on clean sites" (an upper bound on
+  false flags). Thresholds derived from data are fitted on the memory split only. Checks that
+  can't fire on Robin are kept as quick checks, not tuned. Each chosen value is written to the
+  config with a one-line reason (`src/data/config_io.set_config_value`).
+- **Why:** honest framing (some runs on clean sites are real faults) and thresholds set in advance.
+- **Rejected:** treating the clean sites as fault-free; fitting percentiles on all the data.
+- **Source:** `e8cddfd`, `notebooks/threshold_checks.ipynb`
+
+## 2026-12-16 · Calibrated thresholds on raw data
+- **Decision:** `flatline_hours` 24 → 18; `max_interp_hours` 3 → 8; meter coverage (90%), site
+  outage and resolution thresholds kept.
+- **Why:** 18 h is the shortest run with clean-site flag rate ≤ 0.1% (0.091%). Linear fill beats
+  the week-earlier copy up to 8 h. Coverage gives the same 51 meters anywhere from 51% to 99%.
+- **Rejected:** the earlier values (24 h, 3 h), which were set before calibration.
+- **Source:** `e8cddfd`, `configs/data/bdg2_robin.yaml`
+
+## 2026-12-16 · Clock-change days are kept
+- **Decision:** a clock-change day keeps its 23 real hours; only the odd slot is unscored.
+- **Why:** a clock change isn't a fault.
+- **Rejected:** dropping the whole day.
+- **Source:** `e8cddfd`
+
+## 2026-12-16 · Separate flatline threshold for low-resolution meters
+- **Decision:** meters with ≤ 20 distinct readings get `flatline_hours_low_res: 72`.
+- **Why:** a coarse meter repeats the same reading for hours as a matter of course. No such meter
+  exists on Robin or the reference sites, so 72 h isn't calibrated.
+- **Rejected:** one threshold for every meter.
+- **Source:** `e8cddfd`
+
+## 2026-12-19 · `docs/` folder for project context
+- **Decision:** project overview and architecture moved from `.claude/rules/` into `docs/` (read on
+  demand); commands moved into `CLAUDE.md`; personal preferences into a git-ignored
+  `CLAUDE.local.md`. Temporary code and data are marked `TEMP:` and listed in
+  `docs/architecture.md`.
+- **Why:** rules hold only must-follow instructions; one copy of each fact; longer context costs
+  nothing until a task needs it.
+- **Rejected:** loading every doc in every session (`@` imports); keeping rule and doc copies side
+  by side.
+- **Source:** this commit
