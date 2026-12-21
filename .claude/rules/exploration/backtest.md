@@ -3,8 +3,12 @@ paths:
   - "notebooks/chronos_explore.ipynb"
 ---
 
+> **Warning: seasonal naive only.** This backtest scores all of 2017, including the calibration
+> and test splits, so no other model is run or tuned here. New models go in `src/models/`
+> (`/add-forecaster`).
+
 > Exploration notebook only: it uses `electricity_cleaned.csv` and point forecasts.
-> The thesis pipeline in `src/` follows `leakage.md`, `data.md`, `task-and-splits.md` and `metrics.md`.
+> The thesis pipeline in `src/` follows `leakage.md`, `docs/data.md`, `task-and-splits.md` and `metrics.md`.
 
 # Evaluation rules
 

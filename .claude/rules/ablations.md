@@ -2,7 +2,12 @@
 
 - Random neighbours
 - Set A only / Set B only
-- Fixed weight (ignore trust)
+- One combined set
+- Shuffled calendar tags
+- Fixed weight (ignore conflict)
 - No calibration
 - k = 5 / 10 / 20
-- Calendar filtering on/off
+- History 168 / 672 h
+- Chronos-2 calendar input on/off
+- Own days only / own + borrowed days
+- Fixed Jan–Oct 2016 memory / growing memory

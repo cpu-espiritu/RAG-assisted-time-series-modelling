@@ -1,42 +1,45 @@
 ---
 name: add-forecaster
-description: Add a new forecasting model (Chronos variant, statistical model or baseline) as an f(history, horizon) function in src/forecasters.py and score it against seasonal_naive in the rolling-origin backtest. Use when the user wants to try, add or compare a model.
-argument-hint: "<model, e.g. chronos-2, chronos-bolt-small, ETS>"
+description: Add a new forecasting model (Chronos-2 variant, statistical model or baseline) to src/models/, using windows and calendar tags from the shared loader, returning 24 h quantiles, with settings in configs/, scored on pilot days with src/eval/. Use when the user wants to try, add or compare a model.
+argument-hint: "<model, e.g. chronos-2 672 h with calendar, seasonal naive>"
 ---
 
 # /add-forecaster
 
-Model to add: `$ARGUMENTS`. If unclear (size, variant, context length), ask once, then proceed.
+Model to add: `$ARGUMENTS`. If unclear (variant, history length, calendar input on/off), ask once,
+then proceed.
 
-Follow `.claude/rules/exploration/backtest.md` (contract, no leakage, reporting).
+## Before writing anything
+
+- **Check that `src/eval/` exists.** If it isn't built yet, say so and stop. Don't write a second
+  scoring function, and don't fall back to the `notebooks/chronos_explore.ipynb` backtest: it
+  scores all of 2017, including the calibration and test splits.
+- **Check that the loader has pilot mode** (2016-only targets, growing memory; see the open items in
+  `docs/architecture.md`). If not, say so and stop.
+- Read `docs/architecture.md` and the rules in `.claude/rules/`: `task-and-splits.md` (pilot mode),
+  `leakage.md`, `baselines.md`, `metrics.md`.
 
 ## Steps
 
-1. **Read first:** `src/forecasters.py` if it exists, and the backtest cells of
-   `notebooks/chronos_explore.ipynb` (`seasonal_naive`, `rolling_origin`, `score`).
-2. **Implement** in `src/forecasters.py` (create it with `seasonal_naive` moved in if missing).
-   - Signature `f(history: pd.Series, horizon: int) -> np.ndarray`.
-   - Models with parameters: a factory returning the function, e.g.
-     `make_chronos(model_id, context_hours=...)`, so the config is explicit and the model
-     loads once, outside the backtest loop.
-   - Docstring states the key settings (model id, context length, point forecast choice).
-3. **Chronos specifics** (`chronos-forecasting` 2.x is installed):
-   - `from chronos import BaseChronosPipeline`;
-     `BaseChronosPipeline.from_pretrained(model_id, device_map="mps" or "cpu")`.
-     Model ids: `amazon/chronos-2`, `amazon/chronos-bolt-{tiny,mini,small,base}`,
-     `amazon/chronos-t5-*`.
-   - Pass only the last `context_hours` of `history` (state the value; default 2048 h or the
-     model's max) as a float32 array/tensor.
-   - Point forecast = 0.5 quantile from `predict_quantiles(..., prediction_length=horizon,
-     quantile_levels=[0.1, 0.5, 0.9])`. Keep the 0.1/0.9 quantiles available for later.
-   - The backtest calls the model ~365 times; time one call first and report the expected
-     total runtime before launching the full run.
-4. **Wire into the notebook:** import from `src` (add `sys.path` insert of `..` if needed),
-   add to the `forecasters` dict next to `seasonal_naive`. Don't change origins/horizon/step.
-5. **Run** the backtest (notebook cells or a script using the same functions) and show:
-   - the `score()` table with both models plus origin count,
-   - MAE by forecast day for both models, and the 10 worst days of the new model.
-6. **Summarise** in 2–4 bullets: better/worse than seasonal naive on MASE, where it wins and
-   loses, caveats. Then offer `/log-experiment`.
+1. **Implement** in `src/models/<name>.py`.
+   - Input: windows and day tags from the shared loader (`src.data.build_dataset`,
+     `Dataset.inputs(split)`); nothing read from `data/` directly.
+   - Output: 24 h quantiles per window, at the quantile levels set in `configs/`.
+   - Settings (model id, history length, calendar input on/off, quantile levels) come from a file
+     in `configs/`, never hard-coded. The model loads once, outside the loop over windows.
+   - Anything with fitted weights is fitted on the training period only (Jan–Oct 2016).
+   - Docstring states the key settings.
+2. **Chronos-2 specifics** (`chronos-forecasting` 2.3.2 is installed):
+   - Model id `amazon/chronos-2`.
+   - Calendar tags for the target day are a known future input. Check the installed package's API
+     for known future inputs before writing the call; don't guess it.
+   - Use the history length from the config (168 or 672 h); normalisation uses the input window only.
+   - Time one call first and report the expected total runtime before the full run.
+3. **Score** with `src/eval/` on pilot days only (2016 targets), with the same split conformal as
+   every other method. Report:
+   - every score separately for unusual and ordinary days, with the number of separate events,
+   - the same table for seasonal naive and the best Chronos-2 version on the same days.
+4. **Summarise** in 2–4 bullets: better or worse than the baselines on unusual and ordinary days,
+   caveats. Then offer `/log-experiment` and to update the matching row in `docs/experiments.md`.
 
 Ask before installing anything new or downloading a model larger than ~500 MB.

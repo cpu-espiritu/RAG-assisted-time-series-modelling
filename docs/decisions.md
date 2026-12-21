@@ -119,3 +119,36 @@ Entry format:
 - **Open:** 2016-17 terms (`ESTIMATE`) and Easter 2017 (`INCOMPLETE`, in the test split) still
   need a source.
 - **Source:** this commit, `configs/calendars/robin.yaml`
+
+## 2026-12-21 · Direction: conflict between Sets A and B (provisional)
+- **Decision:** the project centres on conflict between Set A (load similarity) and Set B
+  (calendar): the A–B gap compared with the spread within each set, kept as separate quantities.
+  Research questions rewritten around it; provisional until the pilot is done.
+- **Why:** two-view retrieval, spread-based intervals, per-forecast blending and abstention are
+  already published; no paper found so far uses the gap between two separately keyed sets.
+  STRAF's full text is still to be checked.
+- **Rejected:** the earlier RQ2 (trust-weighted blend vs conformal alone and RAFT), because RAFT
+  gives point forecasts and the closest rival, a tuned fixed blend, was missing.
+- **Source:** this commit, `docs/project.md`, `docs/experiments.md`
+
+## 2026-12-21 · Growing memory bank (reverses 2026-12-15)
+- **Decision:** memory grows daily in every split, for the pilot and the final protocol: a day can
+  be a neighbour once its 24 h ended before the issue time. Calibration forecasts use the same rule
+  as test forecasts, and every retrieval method, RAFT included, gets the same memory. Training
+  stays fixed on Jan–Oct 2016 for anything with fitted weights. An earlier test day can be looked
+  up as a neighbour but never fitted, tuned or chosen on. Split dates are unchanged.
+- **Why:** the fixed Jan–Oct 2016 bank holds no December closure, so Set B could never match a
+  Christmas day.
+- **Rejected:** the fixed Jan–Oct 2016 bank (kept as an ablation).
+- **Source:** this commit, `.claude/rules/task-and-splits.md`, `.claude/rules/leakage.md`
+
+## 2026-12-21 · Pilot uses 2016 targets only
+- **Decision:** until the direction is chosen, targets are 2016 days only; no 2017 day is a
+  target, neighbour, plot or score. The pilot tunes nothing and uses cut-offs set in advance.
+- **Why:** choosing a direction on 2017 results would use up the test split.
+- **Rejected:** choosing the direction on 2017 results.
+- **Known exposure:** seasonal naive was already scored on 2017 in
+  `notebooks/chronos_explore.ipynb`, and the data checks use the full series. Pilot targets include
+  Nov–Dec 2016, which is later used for tuning. The pilot tunes nothing, but the direction will have
+  been chosen partly on those days.
+- **Source:** this commit, `.claude/rules/task-and-splits.md`
