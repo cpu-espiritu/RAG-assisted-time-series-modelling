@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   tests:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # not ubuntu-latest (26.04), which has no Python 3.12.4 build
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
