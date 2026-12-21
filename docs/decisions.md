@@ -152,3 +152,13 @@ Entry format:
   Nov–Dec 2016, which is later used for tuning. The pilot tunes nothing, but the direction will have
   been chosen partly on those days.
 - **Source:** this commit, `.claude/rules/task-and-splits.md`
+
+## 2026-12-21 · Tests run on GitHub Actions at every push
+- **Decision:** every push runs the test suite on GitHub Actions with Python 3.12.4 and only the four
+  packages the tests import (`requirements-test.txt`). It uses made-up data: no BDG-2, no experiments,
+  no Chronos-2 and no secrets.
+- **Why:** the leakage tests only protect the results if they run on every change, and a clean machine
+  also catches packages that happen to be installed on the laptop.
+- **Rejected:** GitLab CI, because CI/CD is disabled on the university project; installing the full
+  `requirements.txt`, because it pulls in Chronos-2 and PyTorch, which the tests don't use.
+- **Source:** this commit, `.github/workflows/tests.yml`, `requirements-test.txt`

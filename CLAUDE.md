@@ -26,6 +26,8 @@ Run everything from the repo root. Python 3.12, venv in `.venv/`.
 - One test: `python3 -m pytest tests/test_data.py::test_missing_mask -q`
 - By name: `python3 -m pytest -k flatline -q`
 - Stop at first failure: add `-x`
+- CI: GitHub Actions runs all tests on every push (`.github/workflows/tests.yml`), on made-up data only.
+  If a test needs a new package, add it to `requirements-test.txt`
 
 ### Notebooks
 
