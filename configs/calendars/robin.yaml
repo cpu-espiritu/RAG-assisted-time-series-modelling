@@ -1,35 +1,39 @@
 # Day tags for the Robin site (UCL, London). Every method gets the same tags; Set B matches on them.
 # Bank holidays: England and Wales (gov.uk).
-# TEMP: closures and terms written from memory until checked against UCL's published
-# calendars (do this before the Set B work).
+# TEMP: 2016-17 term dates (ESTIMATE) and the Easter 2017 closure (INCOMPLETE) unchecked until
+# found in UCL's published calendars (do this before the Set B work).
 
 bank_holidays:
-  - 2016-01-01  # New Year's Day
-  - 2016-03-25  # Good Friday
-  - 2016-03-28  # Easter Monday
-  - 2016-05-02  # Early May
-  - 2016-05-30  # Spring
-  - 2016-08-29  # Summer
-  - 2016-12-26  # Boxing Day
-  - 2016-12-27  # Christmas Day (substitute)
-  - 2017-01-02  # New Year's Day (substitute)
-  - 2017-04-14  # Good Friday
-  - 2017-04-17  # Easter Monday
-  - 2017-05-01  # Early May
-  - 2017-05-29  # Spring
-  - 2017-08-28  # Summer
-  - 2017-12-25  # Christmas Day
-  - 2017-12-26  # Boxing Day
+  - 2016-01-01 # New Year's Day
+  - 2016-03-25 # Good Friday
+  - 2016-03-28 # Easter Monday
+  - 2016-05-02 # Early May
+  - 2016-05-30 # Spring
+  - 2016-08-29 # Summer
+  - 2016-12-26 # Boxing Day
+  - 2016-12-27 # Christmas Day (substitute)
+  - 2017-01-02 # New Year's Day (substitute)
+  - 2017-04-14 # Good Friday
+  - 2017-04-17 # Easter Monday
+  - 2017-05-01 # Early May
+  - 2017-05-29 # Spring
+  - 2017-08-28 # Summer
+  - 2017-12-25 # Christmas Day
+  - 2017-12-26 # Boxing Day
 
-closures:  # UCL Christmas closure. TEMP: from memory until checked against UCL's calendar
-  - {start: 2015-12-24, end: 2016-01-01}
-  - {start: 2016-12-23, end: 2017-01-02}
-  - {start: 2017-12-22, end: 2018-01-01}
+# CONFIRMED = found in a UCL notice or handbook. ESTIMATE = usual UCL pattern, not yet checked.
 
-terms:  # UCL term dates; any other day is "vacation". TEMP: from memory until checked against UCL's calendar
-  - {name: term2, start: 2016-01-11, end: 2016-03-23}
-  - {name: term3, start: 2016-04-25, end: 2016-06-10}
-  - {name: term1, start: 2016-10-03, end: 2016-12-16}
-  - {name: term2, start: 2017-01-09, end: 2017-03-24}
-  - {name: term3, start: 2017-04-24, end: 2017-06-09}
-  - {name: term1, start: 2017-10-02, end: 2017-12-15}
+closures: # full closed days only; UCL shuts at 17:30 the evening before each start date
+  - { start: 2015-12-24, end: 2016-01-03 } # Christmas, CONFIRMED (reopened Mon 4 Jan)
+  - { start: 2016-03-25, end: 2016-03-30 } # Easter, CONFIRMED (reopened Thu 31 Mar)
+  - { start: 2016-12-24, end: 2017-01-02 } # Christmas, CONFIRMED (reopened Tue 3 Jan)
+  - { start: 2017-04-14, end: 2017-04-17 } # Easter, INCOMPLETE: bank holiday weekend only, real closure probably longer
+  - { start: 2017-12-23, end: 2018-01-01 } # Christmas, CONFIRMED (reopened Tue 2 Jan)
+
+terms: # UCL term dates; any other day is "vacation"
+  - { name: term2, start: 2016-01-11, end: 2016-03-24 } # CONFIRMED
+  - { name: term3, start: 2016-04-25, end: 2016-06-10 } # CONFIRMED
+  - { name: term1, start: 2016-09-26, end: 2016-12-16 } # ESTIMATE
+  - { name: term2, start: 2017-01-09, end: 2017-03-24 } # ESTIMATE
+  - { name: term3, start: 2017-04-24, end: 2017-06-09 } # ESTIMATE
+  - { name: term1, start: 2017-09-25, end: 2017-12-15 } # CONFIRMED

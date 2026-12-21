@@ -105,3 +105,17 @@ Entry format:
 - **Rejected:** loading every doc in every session (`@` imports); keeping rule and doc copies side
   by side.
 - **Source:** this commit
+
+## 2026-12-21 · UCL closures and terms checked against UCL notices
+- **Decision:** closures list full closed days only (UCL shuts at 17:30 the evening before each
+  start date, and that evening stays a workday). Easter closures added alongside Christmas. Each
+  closure and term carries a source label: `CONFIRMED` (UCL notice or handbook), `ESTIMATE` (usual
+  UCL pattern) or `INCOMPLETE`. Christmas 2016 now starts 24 Dec, not 23 Dec; term 1 starts
+  26 Sep 2016 / 25 Sep 2017, not 3 Oct / 2 Oct.
+- **Why:** the earlier dates were written from memory. Set B matches on these tags, so a wrong
+  closure pulls the wrong neighbour days.
+- **Rejected:** tagging the half-day before a closure as a closure, because most of that day runs
+  normally.
+- **Open:** 2016-17 terms (`ESTIMATE`) and Easter 2017 (`INCOMPLETE`, in the test split) still
+  need a source.
+- **Source:** this commit, `configs/calendars/robin.yaml`
