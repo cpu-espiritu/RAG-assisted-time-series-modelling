@@ -27,7 +27,7 @@ Status: **done** · **running** · **planned**.
 | ID | Test | Go if | Otherwise | Status | Result | Commit |
 |---|---|---|---|---|---|---|
 | T1 | Count unusual events | 10+ separate events, most with 3+ similar days | Add a site with different holidays, or borrow days | running | So far, from `configs/calendars/robin.yaml`: 21 dates in 2016 with 28 days of history before them, but only 5 events (Easter, early May, spring, August, Christmas). Days lost to faults are not counted yet | |
-| T2 | Seasonal naive vs Chronos-2 (168/672 h, calendar on/off) | Best version's error is 25%+ higher on unusual days | Focus on trust and flagging | done | **No go.** Best version (672 h, no calendar): median unusual/ordinary CRPS ratio 1.20 (95% CI 1.06–1.57), under 1.25. It leads 672 h + calendar by only 3.181 vs 3.195 kWh, and that version's ratio is 1.01. By event: Christmas 1.01 (more than half the unusual building-days), the other four 1.45–2.25; with calendar 0.88 and 1.14–1.40. Only 5 events (`results/pilot_t2/`) | |
+| T2 | Seasonal naive vs Chronos-2 (168/672 h, calendar on/off) | Best version's error is 25%+ higher on unusual days | Focus on trust and flagging | done | **No go.** Best version (672 h, no calendar): median unusual/ordinary CRPS ratio 1.20 (95% CI 1.06–1.57), under 1.25. It leads 672 h + calendar by only 3.181 vs 3.195 kWh, and that version's ratio is 1.01. By event: Christmas 1.01 (more than half the unusual building-days), the other four 1.45–2.25; with calendar 0.88 and 1.14–1.40. Only 5 events (`results/pilot_t2/`) | `bb99df5` |
 | T3 | Add Set A, Set B, both, one combined set (50/50 blend) | Beats the best Chronos-2 and random days in two-thirds of buildings | Ask why retrieval adds nothing | planned | | |
 | T4 | Ceiling check | Gain is at least twice that from random days | Drop the conflict rule | planned | | |
 | T5 | Conflict vs error within hour of week | Error in the top fifth of gaps is 1.5x the bottom fifth, and shuffled tags don't show it | Drop conflict as a trust signal | planned | | |
@@ -48,11 +48,11 @@ uncalibrated intervals on 2016 days: ordinary / unusual days, in kWh, median acr
 
 | ID | Method | Status | CRPS | Cov 90% (width) | MAE | Commit |
 |---|---|---|---|---|---|---|
-| B1 | Seasonal naive (same hour last week) (pilot) | done, uncalibrated | 5.51 / 12.40 | 85% / 71% (30.1 / 40.2) | 7.00 / 15.59 | |
-| B2a | Chronos-2, 168 h (pilot) | done, uncalibrated | 3.73 / 4.78 | 87% / 83% (21.1 / 20.5) | 4.88 / 5.96 | |
-| B2b | Chronos-2, 168 h + calendar (pilot) | done, uncalibrated | 3.67 / 3.52 | 86% / 86% (19.6 / 19.7) | 4.76 / 4.36 | |
-| B2c | Chronos-2, 672 h (pilot) | done, uncalibrated | 3.02 / 5.27 | 88% / 80% (16.5 / 16.9) | 3.99 / 6.67 | |
-| B2d | Chronos-2, 672 h + calendar (pilot) | done, uncalibrated | 3.09 / 3.36 | 86% / 89% (15.6 / 21.7) | 4.09 / 4.36 | |
+| B1 | Seasonal naive (same hour last week) (pilot) | done, uncalibrated | 5.51 / 12.40 | 85% / 71% (30.1 / 40.2) | 7.00 / 15.59 | `bb99df5` |
+| B2a | Chronos-2, 168 h (pilot) | done, uncalibrated | 3.73 / 4.78 | 87% / 83% (21.1 / 20.5) | 4.88 / 5.96 | `bb99df5` |
+| B2b | Chronos-2, 168 h + calendar (pilot) | done, uncalibrated | 3.67 / 3.52 | 86% / 86% (19.6 / 19.7) | 4.76 / 4.36 | `bb99df5` |
+| B2c | Chronos-2, 672 h (pilot) | done, uncalibrated | 3.02 / 5.27 | 88% / 80% (16.5 / 16.9) | 3.99 / 6.67 | `bb99df5` |
+| B2d | Chronos-2, 672 h + calendar (pilot) | done, uncalibrated | 3.09 / 3.36 | 86% / 89% (15.6 / 21.7) | 4.09 / 4.36 | `bb99df5` |
 | B3 | One combined set: same day type, then nearest load shape (pilot) | planned | | | | |
 | B4 | Plain 50/50 blend, not tuned (pilot) | planned | | | | |
 | B5 | Fixed blend tuned on validation; main rival for RQ2 (after the pilot) | planned | | | | |
