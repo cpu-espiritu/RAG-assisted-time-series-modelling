@@ -30,3 +30,12 @@ t2:
   min_ratio: 1.25 # go if the best Chronos-2's CRPS is 25%+ higher on unusual days
   bootstrap: 2000
   seed: 0
+
+# Follow-up checks. Added after T2 was scored: they describe the result and never change its verdict.
+diagnostics:
+  worst_share: 0.10 # a building's worst days: its top 10% by CRPS
+  near_before: 1 # ordinary days this close to an event are counted apart
+  near_after: 7 # last week's closure is still what a weekly pattern copies
+  width: 80 # which interval's width is compared with MAE (50, 80 or 90)
+  bins: 5 # days split into fifths by width
+  min_days: 10 # fewest days a building needs for a rank correlation

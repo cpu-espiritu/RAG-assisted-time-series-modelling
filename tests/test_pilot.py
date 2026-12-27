@@ -25,6 +25,7 @@ CFG = {
         {"name": "chronos2_672_cal", "model": "chronos2", "history_hours": 672, "calendar": True},
     ],
     "t2": {"min_ratio": 1.25, "bootstrap": 50, "seed": 0},
+    "diagnostics": {"worst_share": 0.1, "near_before": 1, "near_after": 7, "width": 80, "bins": 5, "min_days": 10},
 }
 
 

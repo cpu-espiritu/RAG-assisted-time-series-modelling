@@ -191,3 +191,15 @@ Entry format:
   keeps the choice separate from the ratio being tested.
 - **Rejected:** different days for each history length; choosing the version by its unusual-day score.
 - **Source:** `configs/pilot.yaml`, `src/eval/summary.py`
+
+## 2026-12-27 · T2 follow-up checks describe the result, they don't decide it
+- **Decision:** four checks were added after T2 was scored: the worst 10% of days in each building,
+  80% range width against MAE, error by position in a closure, and total error / total load. They
+  have no pass mark, and T2 stays a no go. Definitions were fixed before their results were seen: a
+  first day off is the first date of an event, middle days are all later days off, "near an event" is
+  1 day before to 7 days after. Position ratios use each building's ordinary-day CRPS.
+- **Why:** the checks were chosen knowing the T2 scores, so a good-looking number here can't overturn
+  a threshold set in advance. The percentage version is over 1.25, but T2 was defined in kWh.
+- **Rejected:** CRPS as the error in the range check, because CRPS already contains the width;
+  averaging daily percentages, because near-empty days would dominate.
+- **Source:** `configs/pilot.yaml` (`diagnostics`), `src/eval/diagnostics.py`

@@ -19,6 +19,7 @@ import yaml
 from src.data import build_dataset
 from src.data.loader import ROOT
 from src.data.pilot import PilotData, pilot_windows
+from src.eval.diagnostics import write_diagnostics
 from src.eval.metrics import pit_counts, score_days
 from src.eval.summary import write_summaries
 
@@ -79,6 +80,7 @@ def run(cfg: dict, data: PilotData, out: Path, pipeline=None) -> None:
 def report(cfg: dict, out: Path, plots: bool = True) -> dict[str, pd.DataFrame]:
     chronos = [m["name"] for m in cfg["methods"] if m["model"] == "chronos2"]
     tables = write_summaries(out, chronos, cfg["t2"])
+    tables |= write_diagnostics(out, cfg["diagnostics"], cfg["t2"])
     if plots:
         from src.eval.plots import make_plots
 

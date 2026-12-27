@@ -24,5 +24,6 @@ CLAUDE.local.md
 # results: commit the summary tables and plots; per-day scores and forecasts stay local (re-run src.run)
 !results/**/*.csv
 results/**/scores.csv
+results/**/worst_days.csv
 results/**/forecasts/
 results/*_limit/
