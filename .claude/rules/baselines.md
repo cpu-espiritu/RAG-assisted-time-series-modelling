@@ -6,6 +6,8 @@
 - Chronos-2 (168/672 h history, calendar input on/off)
 - One combined set (same day type, then nearest load shape)
 - Plain 50/50 blend, not tuned
+- Intervals are scored raw and labelled uncalibrated: the calibration slice is 2017, which the pilot
+  can't use
 
 ## After the pilot
 

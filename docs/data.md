@@ -73,6 +73,17 @@ on those sites are real faults too.
 - **Input fill:** 0.03% of input hours interpolated, 0.89% copied from a week earlier.
 - **Memory bank:** the last neighbour future ends 2016-11-01 00:00.
 
+**Pilot windows** (`src/data/pilot.py`, `configs/pilot.yaml`): 12,622 building-days, 51 buildings,
+338 days from 2016-01-29 to 2016-12-31, each with 672 h of history. 730 are unusual:
+
+| Event (first date) | Dates | Buildings | Building-days |
+|---|---|---|---|
+| Easter (2016-03-25) | 7 | 23 | 161 |
+| Early May (2016-05-02) | 2 | 23 | 46 |
+| Spring (2016-05-30) | 2 | 43 | 85 |
+| August (2016-08-29) | 2 | 24 | 48 |
+| Christmas (2016-12-24) | 8 | 50 | 390 |
+
 Windows per split (one window = one building × one target day):
 
 | Split | Windows kept | Days | Dropped: input too gappy | Dropped: target day missing or flagged |

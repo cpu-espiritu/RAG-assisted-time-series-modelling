@@ -35,8 +35,9 @@ then proceed.
      for known future inputs before writing the call; don't guess it.
    - Use the history length from the config (168 or 672 h); normalisation uses the input window only.
    - Time one call first and report the expected total runtime before the full run.
-3. **Score** with `src/eval/` on pilot days only (2016 targets), with the same split conformal as
-   every other method. Report:
+3. **Score** with `src/eval/` on pilot days only (2016 targets), through `src/run.py`. Pilot intervals
+   are raw and labelled uncalibrated; after the pilot, every method gets the same split conformal.
+   Report:
    - every score separately for unusual and ordinary days, with the number of separate events,
    - the same table for seasonal naive and the best Chronos-2 version on the same days.
 4. **Summarise** in 2–4 bullets: better or worse than the baselines on unusual and ordinary days,

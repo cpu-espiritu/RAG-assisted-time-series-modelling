@@ -441,7 +441,11 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("config", help="data config, e.g. configs/data/bdg2_robin.yaml")
     ap.add_argument("--rebuild", action="store_true", help="ignore the cache")
     args = ap.parse_args(argv)
-    print(build_dataset(args.config, use_cache=not args.rebuild).summary())
+    # Run as a script this file is `__main__`, and a cache pickled from here could only be opened by
+    # another `__main__`. Going through the imported module makes the cache readable from anywhere.
+    from src.data import loader
+
+    print(loader.build_dataset(args.config, use_cache=not args.rebuild).summary())
 
 
 if __name__ == "__main__":

@@ -162,3 +162,32 @@ Entry format:
 - **Rejected:** GitLab CI, because CI/CD is disabled on the university project; installing the full
   `requirements.txt`, because it pulls in Chronos-2 and PyTorch, which the tests don't use.
 - **Source:** this commit, `.github/workflows/tests.yml`, `requirements-test.txt`
+
+## 2026-12-27 · Pilot intervals are scored raw
+- **Decision:** pilot forecasts are scored without conformal calibration and labelled uncalibrated.
+  Split conformal starts after the pilot, for every method.
+- **Why:** the calibration slice is Jan–Mar 2017, and the pilot can't use any 2017 day.
+- **Rejected:** rolling conformal on earlier 2016 days (an extra component, and fewer scored days).
+- **Source:** `configs/pilot.yaml`, `.claude/rules/baselines.md`
+
+## 2026-12-27 · Chronos-2's calendar input is one working/non-working series
+- **Decision:** the calendar input is `is_nonworking` (weekend, bank holiday or closure) as a 0/1
+  series over the history and the target day.
+- **Why:** Chronos-2 learns what a tag means from the history it is given. A category it hasn't seen
+  there is encoded as the average load, so a "holiday" tag would say nothing; a 0/1 holiday tag that
+  is constant in the history gets scaled to an extreme value. Weekends make this series vary.
+- **Rejected:** separate holiday, closure and first-day-back tags (reasons above); term tags, because
+  the 2016-17 term dates are still estimates.
+- **Consequence:** the model isn't told that a day is the first one back, only that it is a workday.
+- **Source:** `src/models/chronos2.py`
+
+## 2026-12-27 · Pilot test T2 settings, fixed before scoring
+- **Decision:** a 672 h input may have up to 96 h of week-earlier fill, and the 168 h rule must pass
+  too, so every method scores the same building-days. Quantiles are 0.05–0.95 in steps of 0.05; CRPS
+  is twice the mean pinball loss over them. Seasonal naive's spread is its own week-on-week errors at
+  that hour of day in the 672 h input. The best Chronos-2 is the one with the lowest median CRPS over
+  all pilot days; T2 passes if its median unusual/ordinary CRPS ratio across buildings is 1.25+.
+- **Why:** 96 h is the same share of 672 h as 24 h is of 168 h. Choosing the best version on all days
+  keeps the choice separate from the ratio being tested.
+- **Rejected:** different days for each history length; choosing the version by its unusual-day score.
+- **Source:** `configs/pilot.yaml`, `src/eval/summary.py`
