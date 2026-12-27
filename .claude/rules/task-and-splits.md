@@ -14,7 +14,7 @@
 - Calibration forecasts use the same growing memory rule as test forecasts
 - Every retrieval method, RAFT included, gets the same growing memory
 
-## Pilot mode (current, until the direction is chosen)
+## Pilot mode (current, until the final direction is chosen)
 
 - Targets are 2016 days only; no 2017 window is returned, plotted or scored
 - Memory grows daily: a neighbour is allowed once its 24 h ended before the issue time
