@@ -21,19 +21,19 @@ bank_holidays:
   - 2017-12-25 # Christmas Day
   - 2017-12-26 # Boxing Day
 
-# CONFIRMED = found in a UCL notice or handbook. ESTIMATE = usual UCL pattern, not yet checked.
+# CONFIRMED = found in a UCL notice or handbook. SUPPORTED = usual UCL pattern, and other UCL dates from that year fit it, but no UCL page stating the date itself was found.
 
 closures: # full closed days only; UCL shuts at 17:30 the evening before each start date
   - { start: 2015-12-24, end: 2016-01-03 } # Christmas, CONFIRMED (reopened Mon 4 Jan)
   - { start: 2016-03-25, end: 2016-03-30 } # Easter, CONFIRMED (reopened Thu 31 Mar)
   - { start: 2016-12-24, end: 2017-01-02 } # Christmas, CONFIRMED (reopened Tue 3 Jan)
-  - { start: 2017-04-14, end: 2017-04-17 } # Easter, INCOMPLETE: bank holiday weekend only, real closure probably longer
+  - { start: 2017-04-13, end: 2017-04-19 } # Easter, CONFIRMED (reopened Thu 20 Apr; UCL staff news 29 Mar 2017, seen as a copy on restless.org.uk)
   - { start: 2017-12-23, end: 2018-01-01 } # Christmas, CONFIRMED (reopened Tue 2 Jan)
 
 terms: # UCL term dates; any other day is "vacation"
   - { name: term2, start: 2016-01-11, end: 2016-03-24 } # CONFIRMED
   - { name: term3, start: 2016-04-25, end: 2016-06-10 } # CONFIRMED
-  - { name: term1, start: 2016-09-26, end: 2016-12-16 } # ESTIMATE
-  - { name: term2, start: 2017-01-09, end: 2017-03-24 } # ESTIMATE
-  - { name: term3, start: 2017-04-24, end: 2017-06-09 } # ESTIMATE
+  - { name: term1, start: 2016-09-26, end: 2016-12-16 } # end CONFIRMED (CLIE handbook 2016-17), start SUPPORTED
+  - { name: term2, start: 2017-01-09, end: 2017-03-24 } # CONFIRMED (CLIE handbook 2016-17, Term 2 teaching blocks)
+  - { name: term3, start: 2017-04-24, end: 2017-06-09 } # end CONFIRMED (UCL exam period), start SUPPORTED
   - { name: term1, start: 2017-09-25, end: 2017-12-15 } # CONFIRMED
