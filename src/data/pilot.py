@@ -11,6 +11,7 @@ from dataclasses import dataclass
 import pandas as pd
 
 from src.data.loader import Dataset, GroundTruth, Inputs
+from src.data.memory import GrowingMemory, growing_memory
 from src.data.windowing import WindowSpec, make_windows
 
 HOURS_PER_DAY = 24
@@ -21,15 +22,17 @@ class PilotData:
     inputs: Inputs  # what a method may see
     truth: GroundTruth  # for src/eval only
     days: pd.DataFrame  # calendar tags per date (known in advance), up to the last pilot day
+    memory: GrowingMemory  # past days to look up, read with memory.at(issue_time)
 
     def take(self, rows) -> PilotData:
         """A subset of windows, for quick checks."""
         index = self.inputs.index.iloc[rows].reset_index(drop=True)
-        return PilotData(Inputs(index, self.inputs.X[rows]), GroundTruth(index.copy(), self.truth.Y_true[rows]), self.days)
+        truth = GroundTruth(index.copy(), self.truth.Y_true[rows])
+        return PilotData(Inputs(index, self.inputs.X[rows]), truth, self.days, self.memory)
 
 
 def pilot_windows(ds: Dataset, cfg: dict) -> PilotData:
-    """Build the pilot windows from the `targets` and `window` sections of configs/pilot.yaml."""
+    """Build the pilot windows and memory from the `targets`, `window` and `memory` sections of configs/pilot.yaml."""
     start, end = pd.Timestamp(cfg["targets"]["start"]), pd.Timestamp(cfg["targets"]["end"])
     if end < start:
         raise ValueError("pilot targets end before they start")
@@ -54,4 +57,6 @@ def pilot_windows(ds: Dataset, cfg: dict) -> PilotData:
     passed = pd.MultiIndex.from_frame(ds.windows[["building", "date"]])
     ok = pd.MultiIndex.from_frame(index[["building", "date"]]).isin(passed)
     index = index[ok].reset_index(drop=True)
-    return PilotData(Inputs(index, X[ok]), GroundTruth(index.copy(), Y_true[ok]), days.drop(columns="split"))
+    truth = GroundTruth(index.copy(), Y_true[ok])
+    memory = growing_memory(ds, cfg["memory"], end)
+    return PilotData(Inputs(index, X[ok]), truth, days.drop(columns="split"), memory)

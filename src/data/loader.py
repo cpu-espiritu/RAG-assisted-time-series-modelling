@@ -8,7 +8,8 @@ Pipeline (build_from_frames):
     -> truth (real readings, NaN where missing or flagged) + clean (gaps filled, model input only)
     -> day tags + splits -> windows (day-level rule) -> Dataset
 
-The Dataset hands out four things: memory_bank(), inputs(split), calibration_set(), ground_truth(split).
+The Dataset hands out four things: training_set(), inputs(split), calibration_set(), ground_truth(split).
+The days a retrieval method may look up come from src/data/memory.py, which grows daily.
 
 CLI:  python3 -m src.data.loader configs/data/bdg2_robin.yaml [--rebuild]
 """
@@ -41,8 +42,8 @@ FLAG_KINDS = ("zero", "flatline")  # faults; clock-change slots are tracked sepa
 
 
 @dataclass(frozen=True)
-class MemoryBank:
-    """Past days for retrieval and training: inputs, real futures and day tags (memory split only)."""
+class TrainingSet:
+    """Fixed training days for models with fitted weights (memory split only, never grows)."""
 
     index: pd.DataFrame
     X: np.ndarray
@@ -91,7 +92,7 @@ class Dataset:
     windows: pd.DataFrame  # one row per window
     windows_dropped: pd.DataFrame  # windows not built, per split and reason
     X: np.ndarray
-    Y: np.ndarray  # target day, complete: Y_true with the clock-change slot filled (memory bank)
+    Y: np.ndarray  # target day, complete: Y_true with the clock-change slot filled (training)
     Y_true: np.ndarray  # target day as scored: NaN only in the clock-change slot
     timestamp_check: dict = field(default_factory=dict)
     config: dict = field(default_factory=dict)
@@ -100,9 +101,9 @@ class Dataset:
         mask = (self.windows["split"] == split).to_numpy()
         return self.windows.loc[mask].copy(), mask
 
-    def memory_bank(self) -> MemoryBank:
+    def training_set(self) -> TrainingSet:
         index, m = self._select("memory")
-        return MemoryBank(index, self.X[m].copy(), self.Y[m].copy())
+        return TrainingSet(index, self.X[m].copy(), self.Y[m].copy())
 
     def inputs(self, split: str) -> Inputs:
         _check_eval_split(split)
@@ -151,13 +152,13 @@ class Dataset:
         mem = w[w["split"] == "memory"]
         if len(mem):
             last = mem["issue_time"].max() + pd.Timedelta(hours=self.Y_true.shape[1])
-            lines.append(f"memory bank: last future ends {last}")
+            lines.append(f"training set: last target ends {last}")
         return "\n".join(lines)
 
 
 def _check_eval_split(split: str) -> None:
     if split not in EVAL_SPLITS:
-        raise ValueError(f"split must be one of {EVAL_SPLITS}; memory windows come from memory_bank()")
+        raise ValueError(f"split must be one of {EVAL_SPLITS}; memory windows come from training_set()")
 
 
 # ---------------------------------------------------------------- raw data

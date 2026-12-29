@@ -203,3 +203,18 @@ Entry format:
 - **Rejected:** CRPS as the error in the range check, because CRPS already contains the width;
   averaging daily percentages, because near-empty days would dominate.
 - **Source:** `configs/pilot.yaml` (`diagnostics`), `src/eval/diagnostics.py`
+
+## 2026-12-29 · How the growing memory works
+- **Decision:** `GrowingMemory.at(issue_time)` is the only way to read past days. Yesterday counts,
+  because its 24 h end exactly at the midnight the forecast is issued. Complete days without a usable
+  input (1–7 Jan 2016, or a gappy week before) are kept with an empty input. Set A compares the last
+  168 h by default (`memory.input_hours`). The fixed Jan–Oct 2016 days are now `training_set()`,
+  for fitted weights only.
+- **Why:** asking by issue time means a method can't see a later day by forgetting to filter. Set B
+  matches on the calendar and needs no input, and without 1–7 Jan some buildings have no closure day
+  before Easter. With 168 h, days are usable from 8 Jan; with 672 h, only from 29 Jan.
+- **Rejected:** handing out all days with an end time for each method to filter; dropping days without
+  an input; 672 h matching as the default.
+- **Consequence:** later days of a closure can look up its earlier days (25 Dec can find 24 Dec). They
+  are one event, so results must keep counting events, not days.
+- **Source:** `src/data/memory.py`, `configs/pilot.yaml`, `tests/test_memory.py`

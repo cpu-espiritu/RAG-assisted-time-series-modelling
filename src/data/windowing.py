@@ -43,6 +43,7 @@ def make_windows(
     days: pd.DataFrame,
     spec: WindowSpec,
     clock_change: np.ndarray | None = None,
+    keep_without_input: bool = False,
 ) -> tuple[pd.DataFrame, np.ndarray, np.ndarray, np.ndarray, pd.DataFrame]:
     """Build every window once, for all methods.
 
@@ -53,7 +54,7 @@ def make_windows(
     Returns (index, X, Y, Y_true, dropped):
       X       (n, input_hours)  clean input, ends the hour before the issue time
       Y       (n, output_hours) complete target day: Y_true with the clock-change slot filled
-                                 (memory bank futures, so analogs have no holes)
+                                 (training and memory futures, so analogs have no holes)
       Y_true  (n, output_hours) real readings of the target day; NaN only in a clock-change slot
       dropped windows not built, counted per split and reason
 
@@ -62,6 +63,9 @@ def make_windows(
               broken day could become a neighbour, a calibration error or a scored target.
               A clock change is not a fault, so that day keeps its other 23 scored hours;
       input:  no gaps left after filling, and at most `max_filled_input_hours` of week-earlier fill.
+
+    keep_without_input: keep a day that fails only the input rule, or is too early to have a full
+    input, with an all-NaN X row. For the growing memory, where Set B needs the day but not its input.
     """
     if len(clean) != 24 * len(days) or clean.index[0] != days.index[0]:
         raise ValueError("clean must be a 24-slots-per-day grid starting on the first day of `days`")
@@ -78,7 +82,8 @@ def make_windows(
             if split is None or pd.isna(split):
                 continue
             p = i * 24 + h0  # issue position
-            if p - L < 0 or p + H > n_hours:
+            has_history = p - L >= 0
+            if p + H > n_hours or not (has_history or keep_without_input):
                 continue
             yt = t[p : p + H]
             cc = cc_all[p : p + H]
@@ -86,12 +91,14 @@ def make_windows(
             if np.isnan(yt[~cc]).any() or np.isnan(y).any():
                 drops.append((split, "target day has a missing or flagged hour"))
                 continue
-            kx = k[p - L : p]
-            x = no_lookahead(c[p - L : p], kx)
+            kx = k[max(p - L, 0) : p]
             n_seasonal_x = int((kx == SEASONAL).sum())
+            x = no_lookahead(c[p - L : p], kx) if has_history else np.full(L, np.nan)
             if np.isnan(x).any() or n_seasonal_x > spec.max_filled_input_hours:
-                drops.append((split, "input too gappy"))
-                continue
+                if not keep_without_input:
+                    drops.append((split, "input too gappy"))
+                    continue
+                x = np.full(L, np.nan)
 
             rows.append(
                 {

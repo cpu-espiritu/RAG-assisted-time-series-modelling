@@ -166,7 +166,7 @@ def test_clock_change_day_keeps_its_23_real_hours(ds, day):
     i = window(ds, A, day)
     assert ds.windows.iloc[i]["n_unscored_y"] == 1
     assert np.isnan(ds.Y_true[i]).sum() == 1 and np.isnan(ds.Y_true[i][1])  # the 01:00 slot
-    assert not np.isnan(ds.Y[i]).any()  # memory-bank version is complete
+    assert not np.isnan(ds.Y[i]).any()  # the training version is complete
 
 
 # ---------------------------------------------------------------- screen, mask and flags
@@ -306,11 +306,11 @@ def test_overlapping_splits_rejected():
         parse_splits(bad)
 
 
-def test_memory_bank_futures_end_before_validation(ds):
-    mb = ds.memory_bank()
-    assert (mb.index["split"] == "memory").all()
-    assert (mb.index["issue_time"] + pd.Timedelta(hours=24)).max() <= SPLITS["validation"][0]
-    assert not np.isnan(mb.Y).any() and not np.isnan(mb.X).any()
+def test_training_targets_end_before_validation(ds):
+    train = ds.training_set()
+    assert (train.index["split"] == "memory").all()
+    assert (train.index["issue_time"] + pd.Timedelta(hours=24)).max() <= SPLITS["validation"][0]
+    assert not np.isnan(train.Y).any() and not np.isnan(train.X).any()
 
 
 def test_inputs_carry_no_targets(ds):

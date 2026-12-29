@@ -17,6 +17,7 @@ LEVELS = [round(0.05 * i, 2) for i in range(1, 20)]
 CFG = {
     "targets": {"start": "2016-01-01", "end": "2016-12-31"},
     "window": {"input_hours": 672, "output_hours": 24, "issue_hour": 0, "max_filled_input_hours": 96},
+    "memory": {"input_hours": 168, "output_hours": 24, "issue_hour": 0, "max_filled_input_hours": 24},
     "quantiles": LEVELS,
     "chronos2": {"batch_size": 64},
     "methods": [

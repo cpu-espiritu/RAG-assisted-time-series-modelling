@@ -69,9 +69,26 @@ on those sites are real faults too.
 - **Low-resolution meters:** 0.
 - **Clock-change slots:** 4, kept but not scored. Clock-change days aren't dropped.
 - **Day-level rule:** a target day with any missing or flagged hour is left out of memory,
-  calibration and scoring.
+  training, calibration and scoring.
 - **Input fill:** 0.03% of input hours interpolated, 0.89% copied from a week earlier.
-- **Memory bank:** the last neighbour future ends 2016-11-01 00:00.
+- **Training set** (`training_set()`, fixed Jan–Oct 2016): the last target ends 2016-11-01 00:00.
+
+**Growing memory** (`src/data/memory.py`, `memory` in `configs/pilot.yaml`), cut at 2016-12-31 for the
+pilot: 15,998 complete building-days from 51 buildings.
+
+- 14,808 have a usable 168 h input, so Set A can compare them. The other 1,190 can be matched by
+  calendar only; 272 of those are 1–7 Jan 2016.
+- A pilot forecast sees 25 to 365 earlier days of its own building (median 186).
+- Earlier closure or bank-holiday days of the same building, for each closure or bank-holiday target
+  (earlier days of the same event count too):
+
+| Event (first date) | Building-days | Fewest | Median |
+|---|---|---|---|
+| Easter (2016-03-25) | 138 | 2 | 5 |
+| Early May (2016-05-02) | 23 | 8 | 9 |
+| Spring (2016-05-30) | 43 | 2 | 10 |
+| August (2016-08-29) | 24 | 4 | 11 |
+| Christmas (2016-12-24) | 390 | 0 | 12 |
 
 **Pilot windows** (`src/data/pilot.py`, `configs/pilot.yaml`): 12,622 building-days, 51 buildings,
 338 days from 2016-01-29 to 2016-12-31, each with 672 h of history. 730 are unusual:
