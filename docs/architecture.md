@@ -43,7 +43,7 @@ Each stage: input → output, the one thing that must hold true, and its status.
 | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Data loader** (`src/data/loader.py`)              | Raw meters + metadata + configs → `Dataset` with `training_set()`, `inputs(split)`, `calibration_set()`, `ground_truth(split)`                                           | Ground truth is real readings (NaN where missing or flagged), never filled. Input windows never use a value from after the issue time (`windowing.no_lookahead`)                                           | **built**: tested on synthetic data; runs on raw Robin. Pilot mode **built** (`src/data/pilot.py`) |
 | **Growing memory** (`src/data/memory.py`) | Hourly tables + calendar tags → `GrowingMemory.at(issue_time)`: every complete day so far, all buildings, with the hours before it (Set A) and its tags (Set B) | A day is visible only once its 24 h ended by the issue time, own and borrowed days alike. For looking days up only; fitted weights use `training_set()` (Jan–Oct 2016) | **built**: cut-off tested on synthetic data; built on raw Robin for the pilot. No method uses it yet |
-| **Calendar tags** (`src/data/calendar_features.py`) | Dates + `configs/calendars/robin.yaml` → weekday, bank holiday, closure, term tags                                                                                      | Only uses things known in advance (calendar, not load)                                                                                                                                                     | **built**; closures checked against UCL notices except Easter 2017; 2016-17 terms are estimates (TEMP, see below)                               |
+| **Calendar tags** (`src/data/calendar_features.py`) | Dates + `configs/calendars/robin.yaml` → weekday, bank holiday, closure, term tags                                                                                      | Only uses things known in advance (calendar, not load)                                                                                                                                                     | **built**; closures and terms checked against UCL sources; two term starts are `SUPPORTED`, not confirmed (see below)                               |
 | **Baselines** (`src/models/`)                       | Input windows → 24 h quantiles                                                                                                                                          | Same loader windows as every other method; after the pilot, each one wrapped in split conformal                                                                                                            | Seasonal naive **built** (`seasonal_naive.py`); the rest **planned**                                                                            |
 | **Chronos-2 backbone** (`src/models/chronos2.py`)   | 168 or 672 h input window + one working/non-working series for the history and target day → 24 h quantiles                                                              | Sees only the input window and tags known in advance; normalisation uses the input window only; windows in a batch can't see each other                                                                    | **built**, all four pilot versions scored (T2)                                                                                                  |
 | **Set A / Set B retrieval** (`src/retrieval/`)      | Memory + today's input (A) or tomorrow's tags (B) → k neighbour days each, from the building's own days or borrowed from related buildings, with the 24 h that followed | Memory grows daily in every split: a day can be a neighbour once its 24 h ended before the issue time, own and borrowed days alike. An earlier test day can be looked up, never fitted, tuned or chosen on | **planned**                                                                                                                                     |
@@ -87,11 +87,13 @@ Every `TEMP:` marker in the repo is listed here. Remove the entry when the marke
 
 **TEMP markers**
 
-- `configs/calendars/robin.yaml`: most dates are now checked against UCL notices (marked
-  `CONFIRMED`). Two are still unchecked, and both need fixing before the Set B work:
-  - 2016-17 term dates (`ESTIMATE`, from UCL's usual pattern).
-  - Easter 2017 closure (`INCOMPLETE`: only the bank-holiday weekend, 14-17 Apr). This falls in
-    the **test split**, so any real closure days beyond it are tagged as workdays there.
+None at the moment.
+
+**Known limits of the calendar** (`configs/calendars/robin.yaml`)
+
+- The starts of term 1 2016 (26 Sep) and term 3 2017 (24 Apr) are `SUPPORTED`: they follow UCL's usual
+  pattern and fit its other dates that year, but no UCL page stating them was found. Term 1 2016 falls
+  in the pilot; term 3 2017 falls in the test split.
 
 **Open items** (from the threshold-checks commit, `e8cddfd`)
 

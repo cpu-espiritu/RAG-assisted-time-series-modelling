@@ -218,3 +218,16 @@ Entry format:
 - **Consequence:** later days of a closure can look up its earlier days (25 Dec can find 24 Dec). They
   are one event, so results must keep counting events, not days.
 - **Source:** `src/data/memory.py`, `configs/pilot.yaml`, `tests/test_memory.py`
+
+## 2026-12-29 · Easter 2017 closure and 2016-17 terms settled
+- **Decision:** the Easter 2017 closure is 13-19 Apr (reopened Thu 20 Apr), not 14-17 Apr. The 2016-17
+  term dates stay as they were, now with sources. A new label, `SUPPORTED`, replaces `ESTIMATE` and
+  marks the starts of term 1 2016 (26 Sep) and term 3 2017 (24 Apr): usual UCL pattern, fits UCL's
+  other dates that year, but no UCL page stating the date was found. Both are accepted for Set B. This
+  closes the open item from 2026-12-21.
+- **Why:** UCL staff news of 29 Mar 2017 (seen as a copy on restless.org.uk) gives the closure; the
+  CLIE handbook 2016-17 and the exam period give the other term dates. Set B matches on these tags, so
+  they had to be settled first.
+- **Rejected:** labelling the two term starts `CONFIRMED`, because no source states them.
+- **Effect:** day tags change on 13-20 Apr 2017 only (test split). No 2016 tag changes, so T2 stands.
+- **Source:** `2199c5b`, `configs/calendars/robin.yaml`
